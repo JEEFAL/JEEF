@@ -84,12 +84,10 @@ async function checkUsername(username) {
 
         if (error) {
             console.error("Username check error:", error);
-
             showUsernameStatus(
                 `Username check failed: ${error.message}`,
                 "error"
             );
-
             return false;
         }
 
@@ -163,25 +161,30 @@ loginForm.addEventListener("submit", async (event) => {
     loginButton.disabled = true;
     loginButton.textContent = "Logging in...";
 
-    const { error } = await supabaseClient.auth.signInWithPassword({
-        email,
-        password
-    });
+    try {
+        const { error } = await supabaseClient.auth.signInWithPassword({
+            email,
+            password
+        });
 
-    if (error) {
+        if (error) {
+            showMessage(loginMessage, error.message, "error");
+            loginButton.disabled = false;
+            loginButton.textContent = "Log in";
+            return;
+        }
+
+        window.location.href = "home/home.html";
+
+    } catch (error) {
         showMessage(loginMessage, error.message, "error");
         loginButton.disabled = false;
         loginButton.textContent = "Log in";
-        return;
     }
-
-    window.location.href = "home/home.html";
 });
 
 signupForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-
-    alert("Signup handler is running!");
 
     showMessage(signupMessage, "");
 

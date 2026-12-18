@@ -1,3 +1,4 @@
+
 const supabaseClient = window.supabaseClient;
 
 const loginForm = document.getElementById("loginForm");
@@ -181,6 +182,8 @@ loginForm.addEventListener("submit", async (event) => {
 signupForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
+    alert("Signup handler is running!");
+
     showMessage(signupMessage, "");
 
     const username = usernameInput.value.trim();
@@ -233,42 +236,56 @@ signupForm.addEventListener("submit", async (event) => {
 
     signupButton.textContent = "Creating account...";
 
-    const { data, error } = await supabaseClient.auth.signUp({
-        email,
-        password,
-        options: {
-            data: {
-                username
+    try {
+        const { data, error } = await supabaseClient.auth.signUp({
+            email,
+            password,
+            options: {
+                data: {
+                    username
+                }
             }
+        });
+
+        if (error) {
+            showMessage(signupMessage, error.message, "error");
+            signupButton.disabled = false;
+            signupButton.textContent = "Create account";
+            return;
         }
-    });
 
-    if (error) {
-        showMessage(signupMessage, error.message, "error");
-        signupButton.disabled = false;
-        signupButton.textContent = "Create account";
-        return;
-    }
+        if (!data.session) {
+            showMessage(
+                signupMessage,
+                "Account created, but no session was returned. Check that email confirmation is disabled in Supabase.",
+                "error"
+            );
 
-    if (!data.session) {
+            signupButton.disabled = false;
+            signupButton.textContent = "Create account";
+            return;
+        }
+
         showMessage(
             signupMessage,
-            "Account created, but no session was returned. Check that email confirmation is disabled in Supabase.",
+            "Account created! Welcome to JEEF.",
+            "success"
+        );
+
+        window.location.href = "home/home.html";
+
+    } catch (error) {
+        console.error("Signup error:", error);
+
+        showMessage(
+            signupMessage,
+            `Signup failed: ${error.message}`,
             "error"
         );
 
         signupButton.disabled = false;
         signupButton.textContent = "Create account";
-        return;
     }
-
-    showMessage(
-        signupMessage,
-        "Account created! Welcome to JEEF.",
-        "success"
-    );
-
-    window.location.href = "home/home.html";
 });
 
 async function restoreSession() {

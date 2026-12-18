@@ -1,339 +1,290 @@
+
 * {
     box-sizing: border-box;
-    margin: 0;
-    padding: 0;
 }
 
 :root {
-    --black: #000000;
-    --white: #ffffff;
+    --panel-background: #ffffff;
+    --panel-text: #111111;
+    --muted-text: #777777;
+    --accent-color: #8b5cf6;
+    --input-background: #f3f3f3;
+    --page-overlay: rgba(0, 0, 0, 0.35);
+}
+
+html {
+    min-height: 100%;
 }
 
 body {
+    margin: 0;
     min-height: 100vh;
     font-family: Arial, Helvetica, sans-serif;
-    color: var(--black);
-
-    background-image: url("images/IMG_1547.jpeg");
+    color: white;
+    background-color: #080808;
+    background-image:
+        linear-gradient(var(--page-overlay), var(--page-overlay)),
+        url("images/IMG_1547.jpeg");
     background-size: cover;
     background-position: center;
-    background-repeat: no-repeat;
     background-attachment: fixed;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    padding: 35px;
 }
 
+button,
+input {
+    font: inherit;
+}
 
-
-.page-container {
+.landing-page {
+    min-height: 100vh;
     width: 100%;
-    max-width: 1350px;
-}
-
-.auth-layout {
+    padding: 45px;
     display: grid;
-
-    grid-template-columns:
-        minmax(0, 1fr)
-        190px
-        minmax(0, 1fr);
-
+    grid-template-columns: minmax(260px, 1fr) minmax(260px, 0.9fr) minmax(260px, 1fr);
     align-items: center;
-
-    gap: 25px;
-
-    padding: 35px;
-
-    border: 3px solid var(--black);
-    border-radius: 35px;
-
-    background: rgba(255, 255, 255, 0.90);
-
-    min-height: 650px;
+    gap: 35px;
 }
-
-
 
 .auth-panel {
-    background: var(--white);
+    width: 100%;
+    max-width: 440px;
+    justify-self: center;
+    background: var(--panel-background);
+    color: var(--panel-text);
+    padding: 38px;
+    border-radius: 5px;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.25);
+}
 
-    border: 2px solid var(--black);
-    border-radius: 18px;
-
-    padding: 35px 28px;
-
-    min-width: 0;
+.panel-content {
     width: 100%;
 }
 
-.panel-heading {
-    margin-bottom: 35px;
-}
-
-.panel-heading h1 {
-    font-size: 32px;
+.eyebrow {
+    margin: 0 0 12px;
+    font-size: 10px;
     font-weight: 800;
-    letter-spacing: -1px;
-
-    margin-bottom: 8px;
+    letter-spacing: 3px;
+    color: var(--accent-color);
 }
 
-.panel-heading p {
+.auth-panel h1 {
+    margin: 0;
+    font-size: clamp(30px, 3vw, 42px);
+    font-weight: 800;
+    letter-spacing: -1.5px;
+}
+
+.panel-description {
+    margin: 10px 0 30px;
+    color: var(--muted-text);
     font-size: 14px;
-    color: #555555;
 }
 
-
-
-.form-group {
+.auth-panel form {
     display: flex;
     flex-direction: column;
-
-    gap: 8px;
-
-    margin-bottom: 22px;
 }
 
-.form-group label {
-    font-size: 13px;
+.auth-panel label {
+    margin: 0 0 8px;
+    font-size: 12px;
     font-weight: 700;
 }
 
-.form-group input {
+.auth-panel input {
     width: 100%;
-
-    padding: 14px;
-
-    border: 1.5px solid var(--black);
-    border-radius: 8px;
-
-    background: var(--white);
-    color: var(--black);
-
-    font-size: 14px;
-
+    height: 45px;
+    margin-bottom: 20px;
+    padding: 0 13px;
+    border: 1px solid #dedede;
+    border-radius: 3px;
     outline: none;
-
-    transition: 0.2s ease;
+    background: var(--input-background);
+    color: #111111;
+    font-size: 13px;
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.form-group input:focus {
-    border-width: 2px;
-    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.10);
+.auth-panel input:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 15%, transparent);
 }
 
-.form-group input::placeholder {
+.auth-panel input::placeholder {
     color: #999999;
 }
 
-
-
-.auth-button {
+.auth-panel button {
     width: 100%;
-
-    padding: 15px;
-
-    background: var(--white);
-    color: var(--black);
-
-    border: 2px solid var(--black);
-    border-radius: 8px;
-
-    font-size: 15px;
-    font-weight: 800;
-
-    cursor: pointer;
-
-    transition: 0.2s ease;
-}
-
-.auth-button:hover {
-    background: var(--black);
-    color: var(--white);
-}
-
-.auth-button:active {
-    transform: scale(0.98);
-}
-
-.auth-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-
-
-.switch-text {
-    margin-top: 25px;
-
+    min-height: 46px;
+    margin-top: 5px;
+    border: none;
+    border-radius: 3px;
+    background: var(--accent-color);
+    color: white;
     font-size: 13px;
-    text-align: center;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
 }
 
-.switch-text a {
-    color: var(--black);
-    font-weight: 800;
-    text-decoration: underline;
+.auth-panel button:hover {
+    opacity: 0.88;
+    transform: translateY(-1px);
 }
 
-
+.auth-panel button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
 
 .form-message {
-    margin-top: 15px;
-
-    font-size: 13px;
+    min-height: 18px;
+    margin: 15px 0 0;
+    font-size: 12px;
     line-height: 1.5;
-
-    text-align: center;
     overflow-wrap: anywhere;
 }
 
+.form-message.success {
+    color: #16803c;
+}
 
+.form-message.error {
+    color: #cc2929;
+}
 
-.middle-panel {
+.username-status {
+    min-height: 15px;
+    margin: -13px 0 17px;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.username-status.available {
+    color: #16803c;
+}
+
+.username-status.taken,
+.username-status.invalid {
+    color: #cc2929;
+}
+
+.username-status.checking {
+    color: #777777;
+}
+
+.username-status.error {
+    color: #a05b00;
+}
+
+.center-display {
+    width: 100%;
     display: flex;
     flex-direction: column;
-
     align-items: center;
     justify-content: center;
-
-    gap: 25px;
-
-    width: 100%;
+    gap: 24px;
+    text-align: center;
 }
 
-
-
-.circle-image {
-    width: 115px;
-    height: 115px;
-
-    border: 3px solid var(--black);
+.center-image {
+    width: clamp(125px, 15vw, 190px);
+    aspect-ratio: 1;
+    overflow: hidden;
     border-radius: 50%;
-
-    overflow: hidden;
-
-    background: var(--white);
-    flex-shrink: 0;
+    border: 4px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.4);
 }
 
-.circle-image img {
+.center-image img {
     width: 100%;
     height: 100%;
-
-    object-fit: cover;
-}
-
-
-
-.video-container {
-    width: 100%;
-    height: 290px;
-
-    border: 2px solid var(--black);
-    border-radius: 12px;
-
-    overflow: hidden;
-
-    background: var(--white);
-}
-
-.video-container video {
-    width: 100%;
-    height: 100%;
-
-    object-fit: cover;
-
     display: block;
+    object-fit: cover;
 }
 
-
-
-@media (max-width: 1000px) {
-
-    body {
-        padding: 20px;
-    }
-
-    .auth-layout {
-        grid-template-columns: 1fr 1fr;
-        gap: 20px;
-    }
-
-    .middle-panel {
-        grid-column: 1 / -1;
-        grid-row: 1;
-
-        flex-direction: row;
-
-        padding: 10px;
-    }
-
-    .video-container {
-        max-width: 180px;
-        height: 150px;
-    }
-
-    .circle-image {
-        width: 100px;
-        height: 100px;
-    }
-
+.center-video {
+    width: 100%;
+    max-width: 390px;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border: 3px solid rgba(255, 255, 255, 0.8);
+    border-radius: 5px;
+    background: #111111;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.4);
 }
 
+.center-video video {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
 
+.center-caption {
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
 
-@media (max-width: 600px) {
+.center-caption h2 {
+    margin: 0;
+    font-size: 30px;
+    letter-spacing: 7px;
+}
 
-    body {
-        padding: 12px;
-        background-attachment: scroll;
-    }
+.center-caption p {
+    margin: 8px 0 0;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
 
-    .auth-layout {
-        grid-template-columns: 1fr;
-
-        padding: 18px;
+@media (max-width: 1050px) {
+    .landing-page {
+        padding: 30px;
         gap: 20px;
-
-        border-radius: 22px;
-    }
-
-    .middle-panel {
-        grid-column: auto;
-        grid-row: auto;
-
-        order: -1;
+        grid-template-columns: minmax(230px, 1fr) minmax(180px, 0.75fr) minmax(230px, 1fr);
     }
 
     .auth-panel {
-        padding: 25px 20px;
+        padding: 26px;
     }
 
-    .panel-heading h1 {
-        font-size: 27px;
+    .center-video {
+        max-width: 300px;
     }
-
-    .video-container {
-        height: 125px;
-        max-width: 150px;
-    }
-
-    .circle-image {
-        width: 85px;
-        height: 85px;
-    }
-
 }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
+    body {
+        background-attachment: scroll;
+    }
 
-    .middle-panel {
+    .landing-page {
+        min-height: 100vh;
+        padding: 25px 16px 45px;
+        grid-template-columns: 1fr;
+        gap: 30px;
+    }
+
+    .center-display {
         grid-row: 1;
+        gap: 18px;
+    }
+
+    .center-image {
+        width: 125px;
+    }
+
+    .center-video {
+        width: min(75%, 280px);
+        aspect-ratio: 4 / 5;
+    }
+
+    .auth-panel {
+        max-width: 460px;
+        padding: 30px;
     }
 
     .login-panel {
@@ -343,336 +294,15 @@ body {
     .signup-panel {
         grid-row: 3;
     }
-
 }
 
-const supabaseClient = window.supabaseClient;
-
-const reservedUsernames = [
-    "admin",
-    "administrator",
-    "support",
-    "staff",
-    "system",
-    "root",
-    "api",
-    "null",
-    "undefined",
-    "login",
-    "signup",
-    "settings",
-    "help",
-    "about",
-    "terms",
-    "privacy",
-    "moderator",
-    "mod"
-];
-
-function validateUsername(username) {
-    username = username.trim();
-
-    if (username.length < 3) {
-        return "Username must be at least 3 characters.";
+@media (max-width: 380px) {
+    .auth-panel {
+        padding: 23px;
     }
 
-    if (username.length > 20) {
-        return "Username cannot exceed 20 characters.";
-    }
-
-    if (!/^[A-Za-z0-9_]+$/.test(username)) {
-        return "Only letters, numbers, and underscores are allowed.";
-    }
-
-    if (reservedUsernames.includes(username.toLowerCase())) {
-        return "This username is reserved.";
-    }
-
-    return null;
-}
-
-function getAuthError(error) {
-    const message = error.message.toLowerCase();
-
-    if (
-        message.includes("username") &&
-        (
-            message.includes("duplicate") ||
-            message.includes("unique") ||
-            message.includes("profiles_username_lower_idx") ||
-            message.includes("already taken")
-        )
-    ) {
-        return "That username is already taken.";
-    }
-
-    if (message.includes("invalid login credentials")) {
-        return "Incorrect email or password.";
-    }
-
-    if (message.includes("already registered")) {
-        return "An account with this email already exists.";
-    }
-
-    return error.message;
-}
-
-
-// LOGIN
-
-const loginForm = document.getElementById("loginForm");
-
-loginForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
-
-    const email = document.getElementById("loginEmail").value.trim();
-    const password = document.getElementById("loginPassword").value;
-
-    const message = document.getElementById("loginMessage");
-    const button = loginForm.querySelector("button");
-
-    message.textContent = "Logging in...";
-    button.disabled = true;
-
-    try {
-        const { data, error } = await supabaseClient.auth.signInWithPassword({
-            email,
-            password
-        });
-
-        if (error) throw error;
-
-        message.textContent = "Successfully logged in!";
-
-        console.log("Logged in:", data.user);
-
-    } catch (error) {
-        message.textContent = getAuthError(error);
-
-    } finally {
-        button.disabled = false;
-    }
-});
-
-
-// USERNAME AVAILABILITY
-
-const usernameInput = document.getElementById("signupUsername");
-const usernameStatus = document.getElementById("usernameStatus");
-
-let usernameTimer = null;
-let usernameCheckNumber = 0;
-let usernameAvailable = null;
-let usernameChecking = false;
-
-function updateUsernameStatus(text, type) {
-    usernameStatus.textContent = text;
-    usernameStatus.className = "username-status " + (type || "");
-}
-
-async function checkUsernameAvailability(username, checkNumber) {
-    usernameChecking = true;
-    usernameAvailable = null;
-
-    updateUsernameStatus("Checking username...", "checking");
-
-    try {
-        const { data, error } = await supabaseClient.rpc(
-            "is_username_available",
-            {
-                candidate_username: username
-            }
-        );
-
-        if (checkNumber !== usernameCheckNumber) return;
-
-        if (error) throw error;
-
-        usernameChecking = false;
-        usernameAvailable = data === true;
-
-        if (usernameAvailable) {
-            updateUsernameStatus(
-                "✓ This username is available!",
-                "available"
-            );
-        } else {
-            updateUsernameStatus(
-                "✕ This username is already taken.",
-                "taken"
-            );
-        }
-
-    } catch (error) {
-        if (checkNumber !== usernameCheckNumber) return;
-
-        usernameChecking = false;
-        usernameAvailable = null;
-
-        updateUsernameStatus(
-            "Unable to check username. Please try again.",
-            "error"
-        );
-
-        console.error("Username check failed:", error);
+    .landing-page {
+        padding-left: 12px;
+        padding-right: 12px;
     }
 }
-
-usernameInput.addEventListener("input", function() {
-    clearTimeout(usernameTimer);
-
-    usernameCheckNumber++;
-
-    const username = usernameInput.value.trim();
-
-    usernameAvailable = null;
-    usernameChecking = false;
-
-    if (!username) {
-        updateUsernameStatus("", "");
-        return;
-    }
-
-    const validationError = validateUsername(username);
-
-    if (validationError) {
-        updateUsernameStatus(validationError, "invalid");
-        return;
-    }
-
-    updateUsernameStatus("Waiting to check...", "checking");
-
-    const currentCheck = usernameCheckNumber;
-
-    usernameTimer = setTimeout(function() {
-        checkUsernameAvailability(username, currentCheck);
-    }, 450);
-});
-
-
-// SIGNUP
-
-const signupForm = document.getElementById("signupForm");
-
-signupForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
-
-    const username = usernameInput.value.trim();
-
-    const email = document.getElementById("signupEmail").value.trim();
-    const password = document.getElementById("signupPassword").value;
-    const confirmPassword = document.getElementById("confirmPassword").value;
-
-    const message = document.getElementById("signupMessage");
-    const button = signupForm.querySelector("button");
-
-    message.textContent = "";
-
-    const usernameError = validateUsername(username);
-
-    if (usernameError) {
-        updateUsernameStatus(usernameError, "invalid");
-        return;
-    }
-
-    if (password.length < 8) {
-        message.textContent = "Password must be at least 8 characters.";
-        return;
-    }
-
-    if (password !== confirmPassword) {
-        message.textContent = "Your passwords do not match.";
-        return;
-    }
-
-    if (usernameChecking) {
-        message.textContent = "Please wait for the username check to finish.";
-        return;
-    }
-
-    if (usernameAvailable !== true) {
-        message.textContent = "Please enter an available username.";
-        return;
-    }
-
-    button.disabled = true;
-    message.textContent = "Creating your account...";
-
-    try {
-        const { data: availability, error: availabilityError } =
-            await supabaseClient.rpc("is_username_available", {
-                candidate_username: username
-            });
-
-        if (availabilityError) throw availabilityError;
-
-        if (!availability) {
-            usernameAvailable = false;
-
-            updateUsernameStatus(
-                "✕ This username is already taken.",
-                "taken"
-            );
-
-            message.textContent = "Please choose another username.";
-            return;
-        }
-
-        const { data, error } = await supabaseClient.auth.signUp({
-            email,
-            password,
-            options: {
-                data: {
-                    username
-                }
-            }
-        });
-
-        if (error) throw error;
-
-        if (data.session) {
-            message.textContent = "Your account has been created!";
-        } else {
-            message.textContent =
-                "Account created! Check your email to confirm your account.";
-        }
-
-        console.log("New account:", data.user);
-
-    } catch (error) {
-        message.textContent = getAuthError(error);
-
-    } finally {
-        button.disabled = false;
-    }
-});
-
-
-// SESSION RESTORATION
-
-async function checkSession() {
-    const { data, error } = await supabaseClient.auth.getSession();
-
-    if (error) {
-        console.error("Session error:", error.message);
-        return;
-    }
-
-    if (data.session) {
-        console.log("Existing session:", data.session.user);
-    }
-}
-
-checkSession();
-
-
-// AUTHENTICATION LISTENER
-
-supabaseClient.auth.onAuthStateChange((event, session) => {
-    console.log("Authentication event:", event);
-
-    if (session) {
-        console.log("Current account:", session.user.email);
-    }
-});
-

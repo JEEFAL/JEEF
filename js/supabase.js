@@ -1,5 +1,5 @@
-const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_URL = "https://jeefal.github.io/JEEF/?";
+const SUPABASE_ANON_KEY = "sb_publishable_bihsveNZ6eiov2NFYU0JHw_fl56xoUb";
 
 window.supabaseClient = window.supabase.createClient(
     SUPABASE_URL,

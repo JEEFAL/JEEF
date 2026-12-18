@@ -8,7 +8,7 @@ async function loadHome() {
         await supabaseClient.auth.getSession();
 
     if (sessionError || !sessionData.session) {
-        window.location.replace("index.html");
+        window.location.replace("../index.html");
         return;
     }
 
@@ -20,7 +20,7 @@ async function loadHome() {
         .eq("id", user.id)
         .single();
 
-    if (error) {
+    if (error || !profile) {
         usernameDisplay.textContent =
             user.user_metadata?.username || "there";
         return;
@@ -42,7 +42,7 @@ logoutButton.addEventListener("click", async () => {
         return;
     }
 
-    window.location.replace("index.html");
+    window.location.replace("../index.html");
 });
 
 loadHome();

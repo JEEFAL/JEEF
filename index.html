@@ -1,137 +1,93 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>New Social Website</title>
-
+    <meta name="theme-color" content="#080808">
+    <title>JEEF — Welcome</title>
     <link rel="stylesheet" href="style.css">
-
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-    <script src="supabase.js" defer></script>
-    <script src="auth.js" defer></script>
 </head>
-
 <body>
+    <main class="landing-page">
 
-    <main class="page-container">
-
-        <div class="auth-layout">
-
-            <!-- LOGIN -->
-
-            <section class="auth-panel login-panel" id="login">
-
-                <div class="panel-heading">
-                    <h1>Welcome back.</h1>
-                    <p>Log into your account.</p>
-                </div>
+        <section class="auth-panel login-panel">
+            <div class="panel-content">
+                <p class="eyebrow">WELCOME BACK</p>
+                <h1>Log in</h1>
+                <p class="panel-description">Good to see you again.</p>
 
                 <form id="loginForm">
+                    <label for="loginEmail">Email address</label>
+                    <input
+                        type="email"
+                        id="loginEmail"
+                        placeholder="Enter your email"
+                        autocomplete="email"
+                        required
+                    >
 
-                    <div class="form-group">
-                        <label for="loginEmail">Email</label>
-                        <input
-                            type="email"
-                            id="loginEmail"
-                            placeholder="Enter your email"
-                            autocomplete="email"
-                            required
-                        >
-                    </div>
+                    <label for="loginPassword">Password</label>
+                    <input
+                        type="password"
+                        id="loginPassword"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
 
-                    <div class="form-group">
-                        <label for="loginPassword">Password</label>
-                        <input
-                            type="password"
-                            id="loginPassword"
-                            placeholder="Enter your password"
-                            autocomplete="current-password"
-                            required
-                        >
-                    </div>
-
-                    <button type="submit" class="auth-button">
+                    <button type="submit" id="loginButton">
                         Log in
                     </button>
-
-                    <p class="form-message" id="loginMessage"></p>
-
                 </form>
 
-                <p class="switch-text">
-                    Don't have an account?
-                    <a href="#signup">Create one</a>
-                </p>
+                <p id="loginMessage" class="form-message" aria-live="polite"></p>
+            </div>
+        </section>
 
-            </section>
+        <section class="center-display">
+            <div class="center-image">
+                <img
+                    src="images/IMG_1548.jpeg"
+                    alt="JEEF"
+                >
+            </div>
 
-
-            <!-- MIDDLE MEDIA -->
-
-            <section class="middle-panel">
-
-                <div class="circle-image">
-                    <img
-                        src="images/IMG_1548.jpeg"
-                        alt="Website artwork"
+            <div class="center-video">
+                <video autoplay muted loop playsinline>
+                    <source
+                        src="images/VID_20261217183640530.mov"
+                        type="video/quicktime"
                     >
-                </div>
+                    Your browser does not support this video.
+                </video>
+            </div>
 
-                <div class="video-container">
+            <div class="center-caption">
+                <h2>JEEF</h2>
+                <p>A place to be yourself.</p>
+            </div>
+        </section>
 
-                    <video
-                        id="centerVideo"
-                        autoplay
-                        muted
-                        loop
-                        playsinline
-                        preload="auto"
-                    >
-                        <source
-                            src="images/VID_20261217183640530.mov"
-                            type="video/quicktime"
-                        >
-
-                        Your browser does not support this video.
-
-                    </video>
-
-                </div>
-
-            </section>
-
-
-            <!-- SIGNUP -->
-
-            <section class="auth-panel signup-panel" id="signup">
-
-                <div class="panel-heading">
-                    <h1>Join us.</h1>
-                    <p>Create your account.</p>
-                </div>
+        <section class="auth-panel signup-panel">
+            <div class="panel-content">
+                <p class="eyebrow">JOIN THE COMMUNITY</p>
+                <h1>Sign up</h1>
+                <p class="panel-description">Make yourself at home.</p>
 
                 <form id="signupForm">
-
-                    <div class="form-group">
-
-                        <label for="signupUsername">Username</label>
-
-                        <input
-                            type="text"
-                            id="signupUsername"
-                            placeholder="Choose a username"
-                            autocomplete="username"
-                            minlength="3"
-                            maxlength="20"
-                            pattern="[A-Za-z0-9_]+"
-                            title="Use 3-20 letters, numbers, or underscores."
-                            required
-                        >
-
-                    </div>
+                    <label for="signupUsername">Username</label>
+                    <input
+                        type="text"
+                        id="signupUsername"
+                        placeholder="Choose a username"
+                        autocomplete="username"
+                        minlength="3"
+                        maxlength="20"
+                        pattern="[A-Za-z0-9_]+"
+                        title="Use 3–20 letters, numbers, or underscores."
+                        required
+                    >
 
                     <p
                         id="usernameStatus"
@@ -139,66 +95,48 @@
                         aria-live="polite"
                     ></p>
 
+                    <label for="signupEmail">Email address</label>
+                    <input
+                        type="email"
+                        id="signupEmail"
+                        placeholder="Enter your email"
+                        autocomplete="email"
+                        required
+                    >
 
-                    <div class="form-group">
-                        <label for="signupEmail">Email</label>
+                    <label for="signupPassword">Password</label>
+                    <input
+                        type="password"
+                        id="signupPassword"
+                        placeholder="Create a password"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required
+                    >
 
-                        <input
-                            type="email"
-                            id="signupEmail"
-                            placeholder="Enter your email"
-                            autocomplete="email"
-                            required
-                        >
-                    </div>
+                    <label for="signupConfirmPassword">Confirm password</label>
+                    <input
+                        type="password"
+                        id="signupConfirmPassword"
+                        placeholder="Enter your password again"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required
+                    >
 
-
-                    <div class="form-group">
-                        <label for="signupPassword">Password</label>
-
-                        <input
-                            type="password"
-                            id="signupPassword"
-                            placeholder="Create a password"
-                            autocomplete="new-password"
-                            minlength="8"
-                            required
-                        >
-                    </div>
-
-
-                    <div class="form-group">
-                        <label for="confirmPassword">Confirm password</label>
-
-                        <input
-                            type="password"
-                            id="confirmPassword"
-                            placeholder="Confirm your password"
-                            autocomplete="new-password"
-                            minlength="8"
-                            required
-                        >
-                    </div>
-
-
-                    <button type="submit" class="auth-button">
+                    <button type="submit" id="signupButton">
                         Create account
                     </button>
-
-                    <p class="form-message" id="signupMessage"></p>
-
                 </form>
 
-                <p class="switch-text">
-                    Already have an account?
-                    <a href="#login">Log in</a>
-                </p>
-
-            </section>
-
-        </div>
+                <p id="signupMessage" class="form-message" aria-live="polite"></p>
+            </div>
+        </section>
 
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script src="auth.js"></script>
 </body>
 </html>

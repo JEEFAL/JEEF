@@ -60,35 +60,69 @@ async function checkUsername(username) {
         return false;
     }
 
-    showUsernameStatus("Checking username...", "checking");
-
-    const { data, error } = await supabaseClient.rpc(
-        "is_username_available",
-        {
-            candidate_username: username
-        }
-    );
-
-    if (checkNumber !== usernameCheckNumber) {
-        return false;
-    }
-
-    if (error) {
+    if (!supabaseClient) {
         showUsernameStatus(
-            "Couldn't check username. Please try again.",
+            "Supabase connection is missing. Please refresh the page.",
             "error"
         );
         return false;
     }
 
-    if (data === true) {
-        usernameAvailable = true;
-        showUsernameStatus("Username is available!", "available");
-        return true;
-    }
+    showUsernameStatus("Checking username...", "checking");
 
-    showUsernameStatus("That username is already taken.", "taken");
-    return false;
+    try {
+        const { data, error } = await supabaseClient.rpc(
+            "is_username_available",
+            {
+                candidate_username: username
+            }
+        );
+
+        if (checkNumber !== usernameCheckNumber) {
+            return false;
+        }
+
+        if (error) {
+            console.error("Username check error:", error);
+
+            showUsernameStatus(
+                `Username check failed: ${error.message}`,
+                "error"
+            );
+
+            return false;
+        }
+
+        if (data === true) {
+            usernameAvailable = true;
+            showUsernameStatus("Username is available!", "available");
+            return true;
+        }
+
+        if (data === false) {
+            showUsernameStatus("That username is already taken.", "taken");
+            return false;
+        }
+
+        showUsernameStatus(
+            "The username check returned an unexpected response.",
+            "error"
+        );
+
+        return false;
+
+    } catch (error) {
+        console.error("Username check exception:", error);
+
+        if (checkNumber === usernameCheckNumber) {
+            showUsernameStatus(
+                `Username check failed: ${error.message}`,
+                "error"
+            );
+        }
+
+        return false;
+    }
 }
 
 usernameInput.addEventListener("input", () => {
@@ -188,7 +222,7 @@ signupForm.addEventListener("submit", async (event) => {
     if (!available) {
         showMessage(
             signupMessage,
-            "Please choose an available username.",
+            "Please fix the username issue before creating your account.",
             "error"
         );
 
@@ -238,6 +272,10 @@ signupForm.addEventListener("submit", async (event) => {
 });
 
 async function restoreSession() {
+    if (!supabaseClient) {
+        return;
+    }
+
     const { data, error } = await supabaseClient.auth.getSession();
 
     if (!error && data.session) {

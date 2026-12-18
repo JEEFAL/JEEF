@@ -1,1 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JEEF — Home</title>
+    <link rel="stylesheet" href="home.css">
+</head>
+<body>
+    <header class="topbar">
+        <a href="home.html" class="logo">JEEF</a>
+        <button id="logoutButton">Log out</button>
+    </header>
 
+    <main class="home-container">
+        <section class="welcome-panel">
+            <p class="eyebrow">WELCOME TO JEEF</p>
+            <h1>Hey, <span id="username">...</span>!</h1>
+            <p>Your space on the internet starts here.</p>
+        </section>
+
+        <section class="content-panel">
+            <h2>Your homepage</h2>
+            <p>We're just getting started. More features are coming soon.</p>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script src="home.js"></script>
+</body>
+</html>

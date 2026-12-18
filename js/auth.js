@@ -1,4 +1,3 @@
-
 const supabaseClient = window.supabaseClient;
 
 const loginForm = document.getElementById("loginForm");

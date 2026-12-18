@@ -330,3 +330,19 @@ body {
     }
 
 }
+
+@media (max-width: 600px) {
+
+    .middle-panel {
+        grid-row: 1;
+    }
+
+    .login-panel {
+        grid-row: 2;
+    }
+
+    .signup-panel {
+        grid-row: 3;
+    }
+
+}

@@ -1,1 +1,100 @@
+* {
+    box-sizing: border-box;
+}
 
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #090909;
+    color: #ffffff;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.topbar {
+    height: 70px;
+    padding: 0 35px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #111111;
+    border-bottom: 1px solid #292929;
+}
+
+.logo {
+    color: white;
+    font-size: 25px;
+    font-weight: 900;
+    letter-spacing: 5px;
+    text-decoration: none;
+}
+
+.topbar button {
+    padding: 11px 20px;
+    border: 1px solid #444444;
+    border-radius: 4px;
+    background: transparent;
+    color: white;
+    cursor: pointer;
+}
+
+.topbar button:hover {
+    background: #252525;
+}
+
+.home-container {
+    width: min(1100px, 92%);
+    margin: 65px auto;
+}
+
+.welcome-panel {
+    padding: 55px 45px;
+    border-radius: 8px;
+    background: #171717;
+    border: 1px solid #292929;
+}
+
+.eyebrow {
+    color: #a78bfa;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 3px;
+}
+
+.welcome-panel h1 {
+    margin: 15px 0;
+    font-size: clamp(32px, 6vw, 55px);
+}
+
+.welcome-panel h1 span {
+    color: #a78bfa;
+}
+
+.welcome-panel p:last-child {
+    color: #aaaaaa;
+}
+
+.content-panel {
+    margin-top: 25px;
+    padding: 30px;
+    border-radius: 8px;
+    background: #171717;
+    border: 1px solid #292929;
+}
+
+.content-panel p {
+    color: #aaaaaa;
+}
+
+@media (max-width: 600px) {
+    .topbar {
+        padding: 0 18px;
+    }
+
+    .welcome-panel {
+        padding: 35px 25px;
+    }
+
+    .home-container {
+        margin-top: 35px;
+    }
+}

@@ -1,22 +1,37 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#080808">
     <title>JEEF — Welcome</title>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase.js"></script>
-<script src="js/home.js"></script>
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <main class="landing-page">
+    <main class="landing">
+        <section class="visual-section">
+            <img
+                class="character-image"
+                src="images/IMG_1548.jpeg"
+                alt="JEEF character artwork"
+            >
 
-        <section class="auth-panel login-panel">
-            <div class="panel-content">
+            <div class="brand">
+                <h1>JEEF</h1>
+                <p>A place to be yourself.</p>
+                <span>JOIN THE COMMUNITY</span>
+            </div>
+
+            <video class="background-video" autoplay muted loop playsinline>
+                <source src="images/VID_20261217183640530.mov" type="video/quicktime">
+            </video>
+        </section>
+
+        <section class="forms-section">
+            <div class="form-panel login-panel">
                 <p class="eyebrow">WELCOME BACK</p>
-                <h1>Log in</h1>
-                <p class="panel-description">Good to see you again.</p>
+                <h2>Log in</h2>
+                <p class="form-description">Good to see you again.</p>
 
                 <form id="loginForm">
                     <label for="loginEmail">Email address</label>
@@ -37,44 +52,15 @@
                         required
                     >
 
-                    <button type="submit" id="loginButton">
-                        Log in
-                    </button>
+                    <button type="submit" id="loginButton">Log in</button>
+                    <p id="loginMessage" class="form-message" aria-live="polite"></p>
                 </form>
-
-                <p id="loginMessage" class="form-message" aria-live="polite"></p>
-            </div>
-        </section>
-
-        <section class="center-display">
-            <div class="center-image">
-                <img
-                    src="images/IMG_1548.jpeg"
-                    alt="JEEF"
-                >
             </div>
 
-            <div class="center-video">
-                <video autoplay muted loop playsinline>
-                    <source
-                        src="images/VID_20261217183640530.mov"
-                        type="video/quicktime"
-                    >
-                    Your browser does not support this video.
-                </video>
-            </div>
-
-            <div class="center-caption">
-                <h2>JEEF</h2>
-                <p>A place to be yourself.</p>
-            </div>
-        </section>
-
-        <section class="auth-panel signup-panel">
-            <div class="panel-content">
+            <div class="form-panel signup-panel">
                 <p class="eyebrow">JOIN THE COMMUNITY</p>
-                <h1>Sign up</h1>
-                <p class="panel-description">Make yourself at home.</p>
+                <h2>Sign up</h2>
+                <p class="form-description">Make yourself at home.</p>
 
                 <form id="signupForm">
                     <label for="signupUsername">Username</label>
@@ -121,26 +107,18 @@
                         id="signupConfirmPassword"
                         placeholder="Enter your password again"
                         autocomplete="new-password"
-                        minlength="8"
                         required
                     >
 
-                    <button type="submit" id="signupButton">
-                        Create account
-                    </button>
+                    <button type="submit" id="signupButton">Create account</button>
+                    <p id="signupMessage" class="form-message" aria-live="polite"></p>
                 </form>
-
-                <p id="signupMessage" class="form-message" aria-live="polite"></p>
             </div>
         </section>
-
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase.js"></script>
-    <script src="auth.js"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/auth.js"></script>
 </body>
 </html>
-        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase.js"></script>
-<script src="js/auth.js"></script>

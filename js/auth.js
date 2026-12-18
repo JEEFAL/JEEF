@@ -8,6 +8,7 @@ const signupButton = document.getElementById("signupButton");
 
 const loginMessage = document.getElementById("loginMessage");
 const signupMessage = document.getElementById("signupMessage");
+
 const usernameInput = document.getElementById("signupUsername");
 const usernameStatus = document.getElementById("usernameStatus");
 
@@ -35,24 +36,10 @@ function validateUsername(username) {
     }
 
     const reserved = [
-        "admin",
-        "administrator",
-        "support",
-        "staff",
-        "system",
-        "root",
-        "api",
-        "null",
-        "undefined",
-        "login",
-        "signup",
-        "settings",
-        "help",
-        "about",
-        "terms",
-        "privacy",
-        "moderator",
-        "mod"
+        "admin", "administrator", "support", "staff",
+        "system", "root", "api", "null", "undefined",
+        "login", "signup", "settings", "help", "about",
+        "terms", "privacy", "moderator", "mod"
     ];
 
     if (reserved.includes(username.toLowerCase())) {
@@ -64,19 +51,18 @@ function validateUsername(username) {
 
 async function checkUsername(username) {
     const checkNumber = ++usernameCheckNumber;
-
     usernameAvailable = false;
 
-    const error = validateUsername(username);
+    const validationError = validateUsername(username);
 
-    if (error) {
-        showUsernameStatus(error, "invalid");
+    if (validationError) {
+        showUsernameStatus(validationError, "invalid");
         return false;
     }
 
     showUsernameStatus("Checking username...", "checking");
 
-    const { data, error: checkError } = await supabaseClient.rpc(
+    const { data, error } = await supabaseClient.rpc(
         "is_username_available",
         {
             candidate_username: username
@@ -87,9 +73,9 @@ async function checkUsername(username) {
         return false;
     }
 
-    if (checkError) {
+    if (error) {
         showUsernameStatus(
-            "Unable to check username right now.",
+            "Couldn't check username. Please try again.",
             "error"
         );
         return false;
@@ -118,10 +104,10 @@ usernameInput.addEventListener("input", () => {
         return;
     }
 
-    const error = validateUsername(username);
+    const validationError = validateUsername(username);
 
-    if (error) {
-        showUsernameStatus(error, "invalid");
+    if (validationError) {
+        showUsernameStatus(validationError, "invalid");
         return;
     }
 
@@ -155,7 +141,7 @@ loginForm.addEventListener("submit", async (event) => {
         return;
     }
 
-    window.location.href = "home.html";
+    window.location.href = "home/home.html";
 });
 
 signupForm.addEventListener("submit", async (event) => {
@@ -166,12 +152,13 @@ signupForm.addEventListener("submit", async (event) => {
     const username = usernameInput.value.trim();
     const email = document.getElementById("signupEmail").value.trim();
     const password = document.getElementById("signupPassword").value;
-    const confirmPassword = document.getElementById("signupConfirmPassword").value;
+    const confirmPassword =
+        document.getElementById("signupConfirmPassword").value;
 
-    const usernameError = validateUsername(username);
+    const validationError = validateUsername(username);
 
-    if (usernameError) {
-        showMessage(signupMessage, usernameError, "error");
+    if (validationError) {
+        showMessage(signupMessage, validationError, "error");
         return;
     }
 
@@ -201,7 +188,7 @@ signupForm.addEventListener("submit", async (event) => {
     if (!available) {
         showMessage(
             signupMessage,
-            "Please choose an available username before signing up.",
+            "Please choose an available username.",
             "error"
         );
 
@@ -232,7 +219,7 @@ signupForm.addEventListener("submit", async (event) => {
     if (!data.session) {
         showMessage(
             signupMessage,
-            "Account created, but no login session was returned. Check that Confirm email is OFF in Supabase.",
+            "Account created, but no session was returned. Check that email confirmation is disabled in Supabase.",
             "error"
         );
 
@@ -243,27 +230,19 @@ signupForm.addEventListener("submit", async (event) => {
 
     showMessage(
         signupMessage,
-        "Account created! Taking you to JEEF...",
+        "Account created! Welcome to JEEF.",
         "success"
     );
 
-    window.location.href = "home.html";
+    window.location.href = "home/home.html";
 });
 
 async function restoreSession() {
     const { data, error } = await supabaseClient.auth.getSession();
 
     if (!error && data.session) {
-        window.location.href = "home.html";
+        window.location.replace("home/home.html");
     }
 }
 
-if (supabaseClient) {
-    restoreSession();
-} else {
-    showMessage(
-        signupMessage,
-        "Supabase connection is missing. Check supabase.js.",
-        "error"
-    );
-}
+restoreSession();

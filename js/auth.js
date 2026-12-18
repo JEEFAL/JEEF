@@ -1,264 +1,269 @@
 const supabaseClient = window.supabaseClient;
 
+const loginForm = document.getElementById("loginForm");
+const signupForm = document.getElementById("signupForm");
 
+const loginButton = document.getElementById("loginButton");
+const signupButton = document.getElementById("signupButton");
 
+const loginMessage = document.getElementById("loginMessage");
+const signupMessage = document.getElementById("signupMessage");
+const usernameInput = document.getElementById("signupUsername");
+const usernameStatus = document.getElementById("usernameStatus");
 
-const reservedUsernames = [
-    "admin",
-    "administrator",
-    "support",
-    "staff",
-    "system",
-    "root",
-    "api",
-    "null",
-    "undefined",
-    "login",
-    "signup",
-    "settings",
-    "help",
-    "about",
-    "terms",
-    "privacy",
-    "moderator",
-    "mod"
-];
+let usernameAvailable = false;
+let usernameCheckNumber = 0;
+let usernameTimer = null;
+
+function showMessage(element, message, type = "") {
+    element.textContent = message;
+    element.className = `form-message ${type}`;
+}
+
+function showUsernameStatus(message, type = "") {
+    usernameStatus.textContent = message;
+    usernameStatus.className = `username-status ${type}`;
+}
 
 function validateUsername(username) {
-
-    username = username.trim();
-
-    if (username.length < 3) {
-        return "Username must be at least 3 characters.";
-    }
-
-    if (username.length > 20) {
-        return "Username cannot exceed 20 characters.";
+    if (username.length < 3 || username.length > 20) {
+        return "Username must be between 3 and 20 characters.";
     }
 
     if (!/^[A-Za-z0-9_]+$/.test(username)) {
-        return "Only letters, numbers, and underscores are allowed.";
+        return "Use only letters, numbers, and underscores.";
     }
 
-    if (reservedUsernames.includes(username.toLowerCase())) {
+    const reserved = [
+        "admin",
+        "administrator",
+        "support",
+        "staff",
+        "system",
+        "root",
+        "api",
+        "null",
+        "undefined",
+        "login",
+        "signup",
+        "settings",
+        "help",
+        "about",
+        "terms",
+        "privacy",
+        "moderator",
+        "mod"
+    ];
+
+    if (reserved.includes(username.toLowerCase())) {
         return "This username is reserved.";
     }
 
     return null;
 }
 
+async function checkUsername(username) {
+    const checkNumber = ++usernameCheckNumber;
 
+    usernameAvailable = false;
 
+    const error = validateUsername(username);
 
-function getAuthError(error) {
-
-    const message = error.message.toLowerCase();
-
-    if (
-        message.includes("profiles_username_lower_idx") ||
-        message.includes("username") &&
-        (message.includes("duplicate") || message.includes("unique"))
-    ) {
-        return "That username is already taken.";
+    if (error) {
+        showUsernameStatus(error, "invalid");
+        return false;
     }
 
-    if (message.includes("invalid login credentials")) {
-        return "Incorrect email or password.";
+    showUsernameStatus("Checking username...", "checking");
+
+    const { data, error: checkError } = await supabaseClient.rpc(
+        "is_username_available",
+        {
+            candidate_username: username
+        }
+    );
+
+    if (checkNumber !== usernameCheckNumber) {
+        return false;
     }
 
-    if (message.includes("already registered")) {
-        return "An account with this email already exists.";
+    if (checkError) {
+        showUsernameStatus(
+            "Unable to check username right now.",
+            "error"
+        );
+        return false;
     }
 
-    if (message.includes("password")) {
-        return "Please check your password.";
+    if (data === true) {
+        usernameAvailable = true;
+        showUsernameStatus("Username is available!", "available");
+        return true;
     }
 
-    return error.message;
+    showUsernameStatus("That username is already taken.", "taken");
+    return false;
 }
 
+usernameInput.addEventListener("input", () => {
+    clearTimeout(usernameTimer);
 
+    usernameAvailable = false;
+    usernameCheckNumber++;
 
+    const username = usernameInput.value.trim();
 
-const loginForm = document.getElementById("loginForm");
+    if (!username) {
+        showUsernameStatus("");
+        return;
+    }
 
-loginForm.addEventListener("submit", async function(event) {
+    const error = validateUsername(username);
 
+    if (error) {
+        showUsernameStatus(error, "invalid");
+        return;
+    }
+
+    showUsernameStatus("Checking username...", "checking");
+
+    usernameTimer = setTimeout(() => {
+        checkUsername(username);
+    }, 450);
+});
+
+loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+
+    showMessage(loginMessage, "");
 
     const email = document.getElementById("loginEmail").value.trim();
     const password = document.getElementById("loginPassword").value;
 
-    const message = document.getElementById("loginMessage");
-    const button = loginForm.querySelector("button");
+    loginButton.disabled = true;
+    loginButton.textContent = "Logging in...";
 
-    message.textContent = "Logging in...";
-    button.disabled = true;
+    const { error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+    });
 
-    try {
-
-        const { data, error } =
-            await supabaseClient.auth.signInWithPassword({
-                email,
-                password
-            });
-
-        if (error) throw error;
-
-        message.textContent = "Successfully logged in!";
-
-        console.log("Logged in:", data.user);
-
-    } catch (error) {
-
-        message.textContent = getAuthError(error);
-
-    } finally {
-
-        button.disabled = false;
-
+    if (error) {
+        showMessage(loginMessage, error.message, "error");
+        loginButton.disabled = false;
+        loginButton.textContent = "Log in";
+        return;
     }
 
+    window.location.href = "home.html";
 });
 
-
-
-
-const signupForm = document.getElementById("signupForm");
-
-signupForm.addEventListener("submit", async function(event) {
-
+signupForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    const username = document
-        .getElementById("signupUsername")
-        .value.trim();
+    showMessage(signupMessage, "");
 
-    const email = document
-        .getElementById("signupEmail")
-        .value.trim();
-
-    const password = document
-        .getElementById("signupPassword")
-        .value;
-
-    const confirmPassword = document
-        .getElementById("confirmPassword")
-        .value;
-
-    const message = document.getElementById("signupMessage");
-    const button = signupForm.querySelector("button");
-
-    message.textContent = "";
-
-    
+    const username = usernameInput.value.trim();
+    const email = document.getElementById("signupEmail").value.trim();
+    const password = document.getElementById("signupPassword").value;
+    const confirmPassword = document.getElementById("signupConfirmPassword").value;
 
     const usernameError = validateUsername(username);
 
     if (usernameError) {
-        message.textContent = usernameError;
+        showMessage(signupMessage, usernameError, "error");
         return;
     }
 
-    
-
     if (password.length < 8) {
-        message.textContent =
-            "Password must be at least 8 characters.";
+        showMessage(
+            signupMessage,
+            "Your password must contain at least 8 characters.",
+            "error"
+        );
         return;
     }
 
     if (password !== confirmPassword) {
-        message.textContent =
-            "Your passwords do not match.";
+        showMessage(
+            signupMessage,
+            "Your passwords do not match.",
+            "error"
+        );
         return;
     }
 
-    button.disabled = true;
-    message.textContent = "Creating your account...";
+    signupButton.disabled = true;
+    signupButton.textContent = "Checking username...";
 
-    try {
+    const available = await checkUsername(username);
 
-        const { data, error } =
-            await supabaseClient.auth.signUp({
+    if (!available) {
+        showMessage(
+            signupMessage,
+            "Please choose an available username before signing up.",
+            "error"
+        );
 
-                email,
-                password,
-
-                options: {
-                    data: {
-                        username: username
-                    }
-                }
-
-            });
-
-        if (error) throw error;
-
-        if (data.session) {
-
-            message.textContent =
-                "Your account has been created!";
-
-        } else {
-
-            message.textContent =
-                "Account created! Check your email to confirm your account.";
-
-        }
-
-        console.log("New account:", data.user);
-
-    } catch (error) {
-
-        message.textContent = getAuthError(error);
-
-    } finally {
-
-        button.disabled = false;
-
+        signupButton.disabled = false;
+        signupButton.textContent = "Create account";
+        return;
     }
 
-});
+    signupButton.textContent = "Creating account...";
 
-
-
-
-async function checkSession() {
-
-    const { data, error } =
-        await supabaseClient.auth.getSession();
+    const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+            data: {
+                username
+            }
+        }
+    });
 
     if (error) {
-        console.error(error.message);
+        showMessage(signupMessage, error.message, "error");
+        signupButton.disabled = false;
+        signupButton.textContent = "Create account";
         return;
     }
 
-    if (data.session) {
-        console.log(
-            "Existing session:",
-            data.session.user.email
+    if (!data.session) {
+        showMessage(
+            signupMessage,
+            "Account created, but no login session was returned. Check that Confirm email is OFF in Supabase.",
+            "error"
         );
+
+        signupButton.disabled = false;
+        signupButton.textContent = "Create account";
+        return;
     }
 
+    showMessage(
+        signupMessage,
+        "Account created! Taking you to JEEF...",
+        "success"
+    );
+
+    window.location.href = "home.html";
+});
+
+async function restoreSession() {
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (!error && data.session) {
+        window.location.href = "home.html";
+    }
 }
 
-checkSession();
-
-
-
-
-supabaseClient.auth.onAuthStateChange(
-    (event, session) => {
-
-        console.log("Authentication event:", event);
-
-        if (session) {
-            console.log(
-                "Current account:",
-                session.user.email
-            );
-        }
-
-    }
-);
+if (supabaseClient) {
+    restoreSession();
+} else {
+    showMessage(
+        signupMessage,
+        "Supabase connection is missing. Check supabase.js.",
+        "error"
+    );
+}

@@ -1,3 +1,4 @@
+
 * {
     box-sizing: border-box;
 }
@@ -6,7 +7,6 @@
     --panel-background: #ffffff;
     --text-color: #111111;
     --muted-color: #777777;
-    --border-color: rgba(0, 0, 0, 0.14);
 }
 
 html {
@@ -26,7 +26,6 @@ body {
     background-position: center;
     background-repeat: no-repeat;
     background-attachment: fixed;
-    color: var(--text-color);
     font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -35,32 +34,25 @@ body {
     min-height: calc(100vh - 48px);
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(190px, 0.62fr) minmax(0, 1fr);
-    align-items: center;
+    align-items: stretch;
     gap: 22px;
 }
 
-.forms-section {
-    display: contents;
-}
-
 .form-panel {
-    width: 100%;
     min-width: 0;
-    padding: 42px;
-    background: var(--panel-background);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 38px;
+    background: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.7);
     border-radius: 17px;
-    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.25);
 }
 
-.login-panel {
-    grid-column: 1;
-    grid-row: 1;
-}
-
-.signup-panel {
-    grid-column: 3;
-    grid-row: 1;
+.panel-content {
+    width: 100%;
+    max-width: 420px;
 }
 
 .eyebrow {
@@ -175,21 +167,17 @@ form button:disabled {
 }
 
 .visual-section {
-    grid-column: 2;
-    grid-row: 1;
     min-width: 0;
-    min-height: 620px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 22px;
+    gap: 20px;
     color: #ffffff;
     text-align: center;
 }
 
 .character-image {
-    order: 1;
     width: clamp(125px, 13vw, 185px);
     height: clamp(125px, 13vw, 185px);
     display: block;
@@ -203,7 +191,6 @@ form button:disabled {
 }
 
 .background-video {
-    order: 2;
     width: min(100%, 260px);
     height: 210px;
     display: block;
@@ -215,7 +202,6 @@ form button:disabled {
 }
 
 .brand {
-    order: 3;
     width: 100%;
     text-align: center;
 }
@@ -252,12 +238,7 @@ form button:disabled {
     }
 
     .form-panel {
-        padding: 28px 22px;
-    }
-
-    .visual-section {
-        min-height: 540px;
-        gap: 17px;
+        padding: 25px 20px;
     }
 
     .background-video {
@@ -285,7 +266,6 @@ form button:disabled {
     .visual-section {
         grid-column: 1;
         grid-row: 1;
-        min-height: auto;
         padding: 30px 10px;
         gap: 17px;
     }

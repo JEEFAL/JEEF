@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,7 +8,6 @@
 
     <link rel="stylesheet" href="style.css">
 
-    <!-- Supabase library -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <script src="supabase.js" defer></script>
@@ -22,7 +20,8 @@
 
         <div class="auth-layout">
 
-            <!-- LEFT: LOGIN -->
+            <!-- LOGIN -->
+
             <section class="auth-panel login-panel" id="login">
 
                 <div class="panel-heading">
@@ -70,7 +69,8 @@
             </section>
 
 
-            <!-- MIDDLE: IMAGE AND VIDEO -->
+            <!-- MIDDLE MEDIA -->
+
             <section class="middle-panel">
 
                 <div class="circle-image">
@@ -96,6 +96,7 @@
                         >
 
                         Your browser does not support this video.
+
                     </video>
 
                 </div>
@@ -103,7 +104,8 @@
             </section>
 
 
-            <!-- RIGHT: SIGNUP -->
+            <!-- SIGNUP -->
+
             <section class="auth-panel signup-panel" id="signup">
 
                 <div class="panel-heading">
@@ -114,7 +116,9 @@
                 <form id="signupForm">
 
                     <div class="form-group">
+
                         <label for="signupUsername">Username</label>
+
                         <input
                             type="text"
                             id="signupUsername"
@@ -126,10 +130,19 @@
                             title="Use 3-20 letters, numbers, or underscores."
                             required
                         >
+
                     </div>
+
+                    <p
+                        id="usernameStatus"
+                        class="username-status"
+                        aria-live="polite"
+                    ></p>
+
 
                     <div class="form-group">
                         <label for="signupEmail">Email</label>
+
                         <input
                             type="email"
                             id="signupEmail"
@@ -139,8 +152,10 @@
                         >
                     </div>
 
+
                     <div class="form-group">
                         <label for="signupPassword">Password</label>
+
                         <input
                             type="password"
                             id="signupPassword"
@@ -151,8 +166,10 @@
                         >
                     </div>
 
+
                     <div class="form-group">
                         <label for="confirmPassword">Confirm password</label>
+
                         <input
                             type="password"
                             id="confirmPassword"
@@ -162,6 +179,7 @@
                             required
                         >
                     </div>
+
 
                     <button type="submit" class="auth-button">
                         Create account

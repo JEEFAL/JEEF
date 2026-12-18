@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,26 +8,9 @@
 </head>
 <body>
     <main class="landing">
-        <section class="visual-section">
-            <img
-                class="character-image"
-                src="images/IMG_1548.jpeg"
-                alt="JEEF character artwork"
-            >
 
-            <div class="brand">
-                <h1>JEEF</h1>
-                <p>A place to be yourself.</p>
-                <span>JOIN THE COMMUNITY</span>
-            </div>
-
-            <video class="background-video" autoplay muted loop playsinline>
-                <source src="images/VID_20261217183640530.mov" type="video/quicktime">
-            </video>
-        </section>
-
-        <section class="forms-section">
-            <div class="form-panel login-panel">
+        <section class="form-panel login-panel">
+            <div class="panel-content">
                 <p class="eyebrow">WELCOME BACK</p>
                 <h2>Log in</h2>
                 <p class="form-description">Good to see you again.</p>
@@ -56,8 +38,28 @@
                     <p id="loginMessage" class="form-message" aria-live="polite"></p>
                 </form>
             </div>
+        </section>
 
-            <div class="form-panel signup-panel">
+        <section class="visual-section">
+            <img
+                class="character-image"
+                src="images/IMG_1548.jpeg"
+                alt="JEEF character artwork"
+            >
+
+            <video class="background-video" autoplay muted loop playsinline>
+                <source src="images/VID_20261217183640530.mov" type="video/quicktime">
+            </video>
+
+            <div class="brand">
+                <h1>JEEF</h1>
+                <p>A place to be yourself.</p>
+                <span>JOIN THE COMMUNITY</span>
+            </div>
+        </section>
+
+        <section class="form-panel signup-panel">
+            <div class="panel-content">
                 <p class="eyebrow">JOIN THE COMMUNITY</p>
                 <h2>Sign up</h2>
                 <p class="form-description">Make yourself at home.</p>
@@ -115,6 +117,7 @@
                 </form>
             </div>
         </section>
+
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

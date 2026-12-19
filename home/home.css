@@ -31,7 +31,7 @@ button {
     align-items: center;
     justify-content: space-between;
     background: #101010;
-    border-bottom: 1px solid #262626;
+    border-bottom: 1px solid #292929;
 }
 
 .logo {
@@ -40,10 +40,6 @@ button {
     font-weight: 900;
     letter-spacing: 5px;
     text-decoration: none;
-}
-
-.logo span {
-    color: #999;
 }
 
 .topbar-actions {
@@ -55,39 +51,28 @@ button {
 .top-button {
     width: 43px;
     height: 43px;
-    display: grid;
-    place-items: center;
-    border: 1px solid #333;
-    border-radius: 10px;
+    display: block;
+    border: 1px solid #383838;
     background: #191919;
-    color: #eee;
-    font-size: 22px;
-    text-decoration: none;
     cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
 }
 
 .top-button:hover {
-    background: #292929;
-    border-color: #666;
+    background: #303030;
 }
 
-.shop-button {
-    color: #d6d6d6;
-    font-size: 25px;
-}
-
-.logout-button {
+.logout-button,
+.refresh-button {
     padding: 11px 17px;
     border: 1px solid #383838;
-    border-radius: 8px;
-    background: transparent;
-    color: #ccc;
+    background: #191919;
+    color: #eee;
     cursor: pointer;
 }
 
-.logout-button:hover {
-    background: #242424;
+.logout-button:hover,
+.refresh-button:hover {
+    background: #303030;
 }
 
 .home-layout {
@@ -104,7 +89,6 @@ button {
     min-width: 0;
     padding: 30px;
     border: 1px solid #292929;
-    border-radius: 14px;
     background: #121212;
 }
 
@@ -120,26 +104,14 @@ button {
     color: #888;
     font-size: 10px;
     font-weight: 700;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
 }
 
 .display-heading h1 {
     margin: 0;
     font-size: clamp(30px, 4vw, 43px);
     letter-spacing: -2px;
-}
-
-.refresh-button {
-    padding: 11px 15px;
-    border: 1px solid #383838;
-    border-radius: 8px;
-    background: #1b1b1b;
-    color: #eee;
-    cursor: pointer;
-}
-
-.refresh-button:hover {
-    background: #292929;
+    font-weight: 600;
 }
 
 .refresh-button:disabled {
@@ -161,7 +133,6 @@ button {
 .content-card {
     overflow: hidden;
     border: 1px solid #303030;
-    border-radius: 12px;
     background: #191919;
 }
 
@@ -180,7 +151,6 @@ button {
     display: grid;
     place-items: center;
     border: 1px solid #444;
-    border-radius: 50%;
     background: #292929;
     color: #fff;
     font-size: 15px;
@@ -212,9 +182,8 @@ button {
 
 .content-type {
     margin-left: auto;
-    padding: 6px 9px;
+    padding: 5px 8px;
     border: 1px solid #393939;
-    border-radius: 20px;
     color: #aaa;
     font-size: 10px;
     text-transform: uppercase;
@@ -238,7 +207,6 @@ button {
     width: 100%;
     max-height: 650px;
     margin-top: 17px;
-    border-radius: 8px;
     background: #080808;
     object-fit: contain;
 }
@@ -252,9 +220,8 @@ button {
 }
 
 .action-button {
-    padding: 8px 11px;
+    padding: 9px 13px;
     border: 1px solid #393939;
-    border-radius: 7px;
     background: #202020;
     color: #ccc;
     font-size: 12px;
@@ -266,7 +233,7 @@ button {
 }
 
 .action-button.liked {
-    border-color: #777;
+    border-color: #888;
     background: #333;
     color: #fff;
 }
@@ -283,7 +250,7 @@ button {
 
 .comment-item {
     padding: 10px 12px;
-    border-radius: 7px;
+    border: 1px solid #303030;
     background: #222;
     color: #ccc;
     font-size: 12px;
@@ -307,7 +274,6 @@ button {
     min-width: 0;
     padding: 11px 12px;
     border: 1px solid #383838;
-    border-radius: 7px;
     outline: none;
     background: #101010;
     color: #fff;
@@ -320,7 +286,6 @@ button {
 .comment-submit {
     padding: 0 15px;
     border: 1px solid #555;
-    border-radius: 7px;
     background: #292929;
     color: #fff;
     cursor: pointer;
@@ -347,7 +312,6 @@ button {
     display: flex;
     flex-direction: column;
     border: 1px solid #292929;
-    border-radius: 14px;
     background: #121212;
 }
 
@@ -368,16 +332,13 @@ button {
 .online-indicator {
     width: 8px;
     height: 8px;
-    border-radius: 50%;
     background: #aaa;
-    box-shadow: 0 0 9px #777;
 }
 
 .welcome-card {
     margin: 20px 0 28px;
     padding: 17px 14px;
     border: 1px solid #303030;
-    border-radius: 9px;
     background: #191919;
 }
 
@@ -391,6 +352,7 @@ button {
     margin: 8px 0 0;
     color: #888;
     font-size: 12px;
+    line-height: 1.5;
 }
 
 .nav-label {
@@ -409,16 +371,11 @@ button {
 .nav-button {
     width: 100%;
     padding: 13px 12px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
     border: 1px solid transparent;
-    border-radius: 8px;
     background: transparent;
     color: #aaa;
     text-align: left;
     cursor: pointer;
-    transition: background 0.2s, color 0.2s;
 }
 
 .nav-button:hover {
@@ -430,13 +387,6 @@ button {
     border-color: #343434;
     background: #242424;
     color: #fff;
-}
-
-.nav-icon {
-    width: 20px;
-    color: #aaa;
-    font-size: 18px;
-    text-align: center;
 }
 
 .side-panel-footer {
@@ -451,7 +401,7 @@ button {
 }
 
 .side-panel-footer span:last-child {
-    color: #555;
+    color: #777;
     font-size: 11px;
     letter-spacing: 0;
 }
@@ -459,7 +409,6 @@ button {
 .empty-feed {
     padding: 55px 20px;
     border: 1px dashed #383838;
-    border-radius: 10px;
     color: #888;
     text-align: center;
 }
@@ -509,7 +458,6 @@ button {
     .top-button {
         width: 36px;
         height: 36px;
-        font-size: 18px;
     }
 
     .logout-button {
@@ -554,15 +502,10 @@ button {
     }
 
     .nav-button {
-        justify-content: center;
+        flex: 1;
         padding: 10px 8px;
-        gap: 6px;
+        text-align: center;
         font-size: 12px;
-    }
-
-    .nav-icon {
-        width: auto;
-        font-size: 15px;
     }
 
     .side-panel-footer {
@@ -570,7 +513,7 @@ button {
     }
 
     .display-heading h1 {
-        font-size: 32px;
+        font-size: 30px;
     }
 
     .refresh-button {

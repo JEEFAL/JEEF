@@ -48,20 +48,15 @@ function formatDate(dateValue) {
 function createElement(tag, className, text) {
     const element = document.createElement(tag);
 
-    if (className) {
-        element.className = className;
-    }
-
-    if (text !== undefined) {
-        element.textContent = text;
-    }
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
 
     return element;
 }
 
 async function loadHome() {
     if (!supabaseClient) {
-        feedStatus.textContent = "The website could not connect to Supabase.";
+        feedStatus.textContent = "Couldn't connect to the website database.";
         return;
     }
 
@@ -93,7 +88,7 @@ async function loadHome() {
 
 async function loadFeed() {
     refreshButton.disabled = true;
-    feedStatus.textContent = "Finding something interesting...";
+    feedStatus.textContent = "Loading posts...";
     feed.innerHTML = "";
 
     const { data: contentItems, error } = await supabaseClient
@@ -138,7 +133,7 @@ async function loadFeed() {
 
     if (profilesResult.error || likesResult.error || commentsResult.error) {
         feedStatus.textContent =
-            "Content loaded, but some creator or interaction information couldn't be loaded.";
+            "Some post details couldn't be loaded.";
     }
 
     const profiles = profilesResult.data || [];
@@ -169,7 +164,7 @@ async function loadFeed() {
 
     feedItems = shuffleItems(contentItems).map(item => ({
         ...item,
-        creator: profileMap.get(item.user_id) || "Unknown user",
+        creator: profileMap.get(item.user_id) || "Someone",
         likeCount: likeCounts[item.id] || 0,
         commentCount: commentCounts[item.id] || 0,
         liked: likedByUser.has(item.id)
@@ -181,15 +176,14 @@ async function loadFeed() {
 
 function showEmptyFeed() {
     feed.innerHTML = "";
-
     feedStatus.textContent = "";
 
     const empty = createElement("div", "empty-feed");
-    const heading = createElement("h2", "", "It's quiet in here.");
+    const heading = createElement("h2", "", "Nothing here just yet.");
     const message = createElement(
         "p",
         "",
-        "There aren't any published posts yet. When people start sharing, they'll appear here."
+        "Once people start sharing things, you'll find them here."
     );
 
     empty.append(heading, message);
@@ -214,7 +208,7 @@ function renderFeed() {
         const message = createElement(
             "p",
             "",
-            "There isn't any content in this section right now."
+            "There's nothing in this section at the moment."
         );
 
         empty.append(heading, message);
@@ -240,11 +234,7 @@ function createContentCard(item) {
     );
 
     const creatorInfo = createElement("div", "creator-info");
-    const creatorLink = createElement(
-        "a",
-        "creator-name",
-        item.creator
-    );
+    const creatorLink = createElement("a", "creator-name", item.creator);
 
     creatorLink.href =
         "../profile/profile.html?user=" +
@@ -269,9 +259,7 @@ function createContentCard(item) {
     const body = createElement("div", "content-body");
 
     if (item.body) {
-        body.appendChild(
-            createElement("p", "content-text", item.body)
-        );
+        body.appendChild(createElement("p", "content-text", item.body));
     }
 
     if (item.media_url) {
@@ -298,7 +286,7 @@ function createContentCard(item) {
     const likeButton = createElement(
         "button",
         item.liked ? "action-button liked" : "action-button",
-        `♥ ${item.likeCount} Like${item.likeCount === 1 ? "" : "s"}`
+        `Like (${item.likeCount})`
     );
 
     likeButton.type = "button";
@@ -370,9 +358,7 @@ async function toggleLike(item, button) {
         item.likeCount += 1;
     }
 
-    button.textContent =
-        `♥ ${item.likeCount} Like${item.likeCount === 1 ? "" : "s"}`;
-
+    button.textContent = `Like (${item.likeCount})`;
     button.classList.toggle("liked", item.liked);
     button.disabled = false;
 }
@@ -381,14 +367,13 @@ function createCommentSection(item) {
     const section = createElement("div", "comment-section");
 
     const commentsList = createElement("div", "comments-list");
-    commentsList.id = `comments-${item.id}`;
 
     const form = createElement("form", "comment-form");
 
     const input = document.createElement("input");
     input.className = "comment-input";
     input.type = "text";
-    input.placeholder = "Write a comment...";
+    input.placeholder = "Write something...";
     input.maxLength = 1000;
     input.required = true;
 
@@ -396,7 +381,6 @@ function createCommentSection(item) {
     submit.type = "submit";
 
     const message = createElement("p", "comment-message");
-    message.id = `comment-message-${item.id}`;
 
     form.append(input, submit);
     section.append(commentsList, form, message);
@@ -420,7 +404,7 @@ function createCommentSection(item) {
             });
 
         if (error) {
-            message.textContent = "Couldn't send comment: " + error.message;
+            message.textContent = "Couldn't send that: " + error.message;
             submit.disabled = false;
             return;
         }
@@ -460,13 +444,13 @@ async function loadComments(item, section) {
     list.innerHTML = "";
 
     if (error) {
-        list.textContent = "Couldn't load comments.";
+        list.textContent = "Couldn't load the comments.";
         return;
     }
 
     if (!comments || comments.length === 0) {
         list.appendChild(
-            createElement("div", "comment-message", "No comments yet.")
+            createElement("div", "comment-message", "No one's commented yet.")
         );
         return;
     }
@@ -488,7 +472,7 @@ async function loadComments(item, section) {
         const author = createElement(
             "span",
             "comment-author",
-            profileMap.get(comment.user_id) || "Unknown user"
+            profileMap.get(comment.user_id) || "Someone"
         );
 
         const body = createElement("span", "", comment.body);
@@ -510,12 +494,10 @@ navigationButtons.forEach(button => {
     });
 });
 
-refreshButton.addEventListener("click", async () => {
-    await loadFeed();
-});
+refreshButton.addEventListener("click", loadFeed);
 
 shopButton.addEventListener("click", () => {
-    alert("The JEEF cosmetics shop is coming soon!");
+    alert("The shop isn't ready yet.");
 });
 
 logoutButton.addEventListener("click", async () => {

@@ -8,21 +8,69 @@
 </head>
 <body>
     <header class="topbar">
-        <a href="home.html" class="logo">JEEF</a>
-        <button id="logoutButton">Log out</button>
+        <a href="home.html" class="logo">JEEF<span>.</span></a>
+
+        <div class="topbar-actions">
+            <a href="../profile/profile.html" class="top-button" aria-label="Profile" title="Profile">◉</a>
+            <a href="../settings/settings.html" class="top-button" aria-label="Settings" title="Settings">⚙</a>
+            <button id="shopButton" class="top-button shop-button" aria-label="Cosmetics shop" title="Cosmetics shop">✦</button>
+            <button id="logoutButton" class="logout-button">Log out</button>
+        </div>
     </header>
 
-    <main class="home-container">
-        <section class="welcome-panel">
-            <p class="eyebrow">WELCOME TO JEEF</p>
-            <h1>Hey, <span id="username">...</span>!</h1>
-            <p>Your space on the internet starts here.</p>
+    <main class="home-layout">
+        <section class="main-display">
+            <div class="display-heading">
+                <div>
+                    <p class="eyebrow">YOUR COMMUNITY</p>
+                    <h1>Discover.</h1>
+                </div>
+
+                <button id="refreshButton" class="refresh-button" title="Refresh feed">
+                    ↻ <span>Refresh</span>
+                </button>
+            </div>
+
+            <div id="feedStatus" class="feed-status">Loading your feed...</div>
+            <div id="feed" class="feed"></div>
         </section>
 
-        <section class="content-panel">
-            <h2>Your homepage</h2>
-            <p>We're just getting started. More features are coming soon.</p>
-        </section>
+        <aside class="side-panel">
+            <div class="side-panel-heading">
+                <span class="side-logo">JEEF.</span>
+                <span class="online-indicator"></span>
+            </div>
+
+            <div class="welcome-card">
+                <p class="eyebrow">WELCOME BACK</p>
+                <h2 id="username">...</h2>
+                <p>Find something interesting.</p>
+            </div>
+
+            <nav class="feed-navigation">
+                <p class="nav-label">EXPLORE</p>
+
+                <button class="nav-button active" data-filter="all">
+                    <span class="nav-icon">▦</span>
+                    <span>Everything</span>
+                </button>
+
+                <button class="nav-button" data-filter="post">
+                    <span class="nav-icon">▤</span>
+                    <span>Posts</span>
+                </button>
+
+                <button class="nav-button" data-filter="video">
+                    <span class="nav-icon">▷</span>
+                    <span>Videos</span>
+                </button>
+            </nav>
+
+            <div class="side-panel-footer">
+                <span>JEEF COMMUNITY</span>
+                <span>Make yourself at home.</span>
+            </div>
+        </aside>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

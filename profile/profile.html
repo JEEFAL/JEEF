@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -57,8 +56,6 @@
                 </div>
 
                 <form id="editProfileForm">
-                    <h3>Profile information</h3>
-
                     <label for="displayNameInput">Display name</label>
                     <input id="displayNameInput" type="text" maxlength="40">
 
@@ -67,8 +64,6 @@
 
                     <label for="descriptionInput">About you</label>
                     <textarea id="descriptionInput" rows="4" maxlength="500"></textarea>
-
-                    <h3>Profile images</h3>
 
                     <label for="avatarInput">Profile picture</label>
                     <input id="avatarInput" type="file" accept="image/*">
@@ -79,6 +74,11 @@
                     <label for="backgroundInput">Profile background image</label>
                     <input id="backgroundInput" type="file" accept="image/*">
 
+                    <label for="buttonImageInput">Profile button image</label>
+                    <input id="buttonImageInput" type="file" accept="image/*">
+
+                    <p class="upload-note">Profile images have a 10 MB maximum.</p>
+
                     <label for="avatarShapeInput">Profile picture shape</label>
                     <select id="avatarShapeInput">
                         <option value="circle">Circle</option>
@@ -86,51 +86,6 @@
                         <option value="star">Star</option>
                         <option value="octagon">Octagon</option>
                     </select>
-
-                    <h3>Profile colors</h3>
-
-                    <div class="color-grid">
-                        <div>
-                            <label for="backgroundColorInput">Page background</label>
-                            <input id="backgroundColorInput" type="color" value="#080808">
-                        </div>
-                        <div>
-                            <label for="surfaceColorInput">Content panels</label>
-                            <input id="surfaceColorInput" type="color" value="#101010">
-                        </div>
-                        <div>
-                            <label for="textColorInput">Main text</label>
-                            <input id="textColorInput" type="color" value="#f5f5f5">
-                        </div>
-                        <div>
-                            <label for="mutedColorInput">Secondary text</label>
-                            <input id="mutedColorInput" type="color" value="#999999">
-                        </div>
-                        <div>
-                            <label for="accentColorInput">Accent color</label>
-                            <input id="accentColorInput" type="color" value="#ffffff">
-                        </div>
-                    </div>
-
-                    <h3>Profile buttons</h3>
-
-                    <div class="color-grid">
-                        <div>
-                            <label for="buttonColorInput">Button background</label>
-                            <input id="buttonColorInput" type="color" value="#eeeeee">
-                        </div>
-                        <div>
-                            <label for="buttonTextColorInput">Button text</label>
-                            <input id="buttonTextColorInput" type="color" value="#080808">
-                        </div>
-                        <div>
-                            <label for="buttonBorderColorInput">Button border</label>
-                            <input id="buttonBorderColorInput" type="color" value="#eeeeee">
-                        </div>
-                    </div>
-
-                    <label for="buttonImageInput">Button background image</label>
-                    <input id="buttonImageInput" type="file" accept="image/*">
 
                     <button class="primary-button" type="submit">Save profile</button>
                     <p id="editProfileStatus" class="form-status"></p>
@@ -165,24 +120,6 @@
                 <div class="manage-list">
                     <h3>Your published content</h3>
                     <div id="manageContentList"></div>
-                </div>
-            </section>
-
-            <section id="cosmeticsSection" class="profile-panel cosmetics-section">
-                <div class="panel-heading">
-                    <h2>Cosmetics</h2>
-                    <span id="cosmeticsCount">0 owned</span>
-                </div>
-                <p id="cosmeticsMessage" class="cosmetics-message">Loading cosmetics...</p>
-
-                <div class="cosmetics-group">
-                    <h3>Equipped</h3>
-                    <div id="equippedCosmetics" class="cosmetics-grid"></div>
-                </div>
-
-                <div class="cosmetics-group">
-                    <h3>Not equipped</h3>
-                    <div id="unequippedCosmetics" class="cosmetics-grid"></div>
                 </div>
             </section>
 

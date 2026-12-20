@@ -1,3 +1,4 @@
+
 * {
     box-sizing: border-box;
 }
@@ -37,7 +38,10 @@ button:disabled {
     justify-content: space-between;
     align-items: center;
     gap: 20px;
-    background: #0d0d0d;
+    background: var(--theme-topbar-color, #0d0d0d);
+    background-image: var(--theme-topbar-image, none);
+    background-size: cover;
+    background-position: center;
     border-bottom: 1px solid #292929;
 }
 
@@ -69,9 +73,30 @@ button:disabled {
     color: #080808;
 }
 
+#settingsButton {
+    background-color: var(--theme-settingsButton-color, transparent);
+    background-image: var(--theme-settingsButton-image, none);
+}
+
+#profileButton {
+    background-color: var(--theme-profileButton-color, transparent);
+    background-image: var(--theme-profileButton-image, none);
+}
+
+#profilePage {
+    width: 100%;
+    min-height: 100vh;
+    background-color: var(--theme-pageBackground-color, #080808);
+    background-image: var(--theme-pageBackground-image, none);
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+
 .profile-page {
     width: min(1250px, 94%);
-    margin: 30px auto 70px;
+    margin: 0 auto;
+    padding: 30px 0 70px;
 }
 
 #profileContent {
@@ -112,7 +137,10 @@ button:disabled {
     padding: 25px;
     border: 1px solid #303030;
     border-top: 0;
-    background: #101010;
+    background-color: var(--theme-mainDisplay-color, #101010);
+    background-image: var(--theme-mainDisplay-image, none);
+    background-size: cover;
+    background-position: center;
 }
 
 .avatar-area {
@@ -135,7 +163,7 @@ button:disabled {
 .avatar-fallback {
     display: grid;
     place-items: center;
-    color: #eee;
+    color: var(--theme-avatar-text-color, #eee);
     font-size: 45px;
     font-weight: bold;
 }
@@ -252,6 +280,13 @@ button:disabled {
     padding: 10px;
 }
 
+.profile-panel input[type="color"] {
+    width: 65px;
+    height: 42px;
+    padding: 3px;
+    cursor: pointer;
+}
+
 .profile-panel textarea {
     resize: vertical;
     line-height: 1.5;
@@ -277,6 +312,58 @@ button:disabled {
 .upload-note {
     color: #888;
     font-size: 12px;
+}
+
+.customization-section {
+    margin-top: 30px;
+    padding-top: 25px;
+    border-top: 1px solid #333;
+}
+
+.customization-section > h2 {
+    margin: 0 0 8px;
+}
+
+.customization-section > p,
+.avatar-text-customization p {
+    color: #999;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.theme-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 22px;
+}
+
+.theme-item {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #333;
+    background: #0b0b0b;
+}
+
+.theme-item h3,
+.avatar-text-customization h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+}
+
+.theme-item label {
+    display: block;
+}
+
+.theme-item input[type="file"] {
+    width: 100%;
+}
+
+.avatar-text-customization {
+    margin-top: 22px;
+    padding: 18px;
+    border: 1px solid #333;
+    background: #0b0b0b;
 }
 
 .manage-list {
@@ -510,23 +597,6 @@ button:disabled {
     text-shadow: 0 1px 3px #000;
 }
 
-#profileContent .profile-filter.active,
-#profileContent .profile-filter:hover,
-#profileContent .post-action-button:hover,
-#profileContent .post-action-button.selected {
-    background-color: #eee;
-    color: #080808;
-    text-shadow: none;
-}
-
-#profileContent .primary-button:hover,
-#profileContent .profile-actions button:hover,
-#profileContent .close-panel-button:hover,
-#profileContent .delete-content-button:hover,
-#profileContent .comment-submit:hover {
-    filter: brightness(1.2);
-}
-
 @media (max-width: 750px) {
     .topbar {
         align-items: flex-start;
@@ -549,6 +619,10 @@ button:disabled {
 
     .profile-banner {
         height: 190px;
+    }
+
+    .theme-grid {
+        grid-template-columns: 1fr;
     }
 }
 

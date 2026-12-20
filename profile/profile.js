@@ -1,3 +1,4 @@
+
 const supabaseClient = window.supabaseClient;
 
 const $ = id => document.getElementById(id);
@@ -192,15 +193,19 @@ function applyTheme(theme = {}) {
     });
 
     const profileTextColor =
-        theme.avatarTextColor || "#eeeeee";
+        theme.profileTextColor || theme.avatarTextColor || "#eeeeee";
 
     profileContent.style.setProperty(
         "--theme-profile-text-color",
         profileTextColor
     );
 
-    profileContent.style.color = profileTextColor;
+    profileContent.style.setProperty(
+        "--theme-avatar-text-color",
+        profileTextColor
+    );
 
+    profileContent.style.color = profileTextColor;
     avatarFallback.style.color = profileTextColor;
 }
 
@@ -227,7 +232,7 @@ function fillThemeForm() {
 
     if (avatarTextColorInput) {
         avatarTextColorInput.value =
-            theme.avatarTextColor || "#eeeeee";
+            theme.profileTextColor || theme.avatarTextColor || "#eeeeee";
     }
 }
 
@@ -479,12 +484,21 @@ async function toggleFavorite() {
         }
 
         updateFavoriteButton();
+
     } catch (error) {
         console.error("Favorite update error:", error);
-        window.alert("Couldn't update favorites. Please try again.");
-    }
 
-    favoriteButton.disabled = false;
+        window.alert(
+            "Favorite error:\n\n" +
+            "Message: " + (error.message || "Unknown") +
+            "\nCode: " + (error.code || "None") +
+            "\nDetails: " + (error.details || "None") +
+            "\nHint: " + (error.hint || "None")
+        );
+
+    } finally {
+        favoriteButton.disabled = false;
+    }
 }
 
 async function loadContent() {
@@ -989,10 +1003,12 @@ async function saveProfile(event) {
         }
 
         const profileTextColorInput = $("avatarTextColorInput");
+        const profileTextColor = profileTextColorInput?.value || "#eeeeee";
 
         const newTheme = {
             elements: newElements,
-            avatarTextColor: profileTextColorInput?.value || "#eeeeee"
+            profileTextColor,
+            avatarTextColor: profileTextColor
         };
 
         const updates = {

@@ -1,22 +1,56 @@
+
 const supabaseClient = window.supabaseClient;
 
-const $ = id => document.getElementById(id);
+const pageMessage = document.getElementById("pageMessage");
+const profileContent = document.getElementById("profileContent");
+const profileBanner = document.getElementById("profileBanner");
+const profileAvatar = document.getElementById("profileAvatar");
+const avatarFallback = document.getElementById("avatarFallback");
+
+const displayName = document.getElementById("displayName");
+const profileUsername = document.getElementById("profileUsername");
+const profilePronouns = document.getElementById("profilePronouns");
+const profileDescription = document.getElementById("profileDescription");
+
+const ownerActions = document.getElementById("ownerActions");
+const visitorActions = document.getElementById("visitorActions");
+const favoriteButton = document.getElementById("favoriteButton");
+
+const editProfilePanel = document.getElementById("editProfilePanel");
+const manageContentPanel = document.getElementById("manageContentPanel");
+
+const editProfileForm = document.getElementById("editProfileForm");
+const contentForm = document.getElementById("contentForm");
+
+const profilePosts = document.getElementById("profilePosts");
+const manageContentList = document.getElementById("manageContentList");
+
+const editProfileStatus = document.getElementById("editProfileStatus");
+const contentStatus = document.getElementById("contentStatus");
+
+const avatarInput = document.getElementById("avatarInput");
+const bannerInput = document.getElementById("bannerInput");
+const backgroundInput = document.getElementById("backgroundInput");
+const contentFileInput = document.getElementById("contentFileInput");
+
+const profileFilters = document.querySelectorAll(".profile-filter");
+
+const params = new URLSearchParams(window.location.search);
+const requestedProfileId = params.get("user");
 
 let currentUser = null;
-let viewedProfile = null;
-let viewingOwnProfile = false;
-let profilePosts = [];
+let profileId = null;
+let profileData = null;
+let isOwner = false;
+let contentItems = [];
+let likedContent = new Set();
+let favoriteCreators = new Set();
+let currentFilter = "all";
+let openCommentSections = new Set();
 
-const profileContent = $("profileContent");
-const pageStatus = $("pageStatus");
-const profilePostsContainer = $("profilePosts");
-const managePostsContainer = $("managePosts");
-
-function makeElement(tag, className, text) {
-    const element = document.createElement(tag);
-    if (className) element.className = className;
-    if (text !== undefined) element.textContent = text;
-    return element;
+function showPageMessage(message) {
+    pageMessage.hidden = false;
+    pageMessage.textContent = message;
 }
 
 function formatDate(value) {
@@ -33,239 +67,56 @@ function formatDate(value) {
     });
 }
 
-function isVideo(item) {
-    const type = String(item.content_type || "").toLowerCase();
-    const url = String(item.media_url || "").toLowerCase().split("?")[0];
-
-    return type === "video" || /\.(mp4|webm|mov|m4v|ogg)$/i.test(url);
+function setStatus(element, message) {
+    element.textContent = message;
 }
 
-async function loadProfilePage() {
-    if (!supabaseClient) {
-        pageStatus.textContent = "Couldn't connect to JEEF.";
-        return;
-    }
+function setAvatarShape(shape) {
+    const validShapes = ["circle", "square", "star", "octagon"];
+    const selected = validShapes.includes(shape) ? shape : "circle";
 
-    const { data: sessionData, error: sessionError } =
-        await supabaseClient.auth.getSession();
-
-    if (sessionError || !sessionData.session) {
-        window.location.replace("../index.html");
-        return;
-    }
-
-    currentUser = sessionData.session.user;
-
-    const requestedUser = new URLSearchParams(location.search).get("user");
-    const profileId = requestedUser || currentUser.id;
-
-    viewingOwnProfile = profileId === currentUser.id;
-
-    const { data, error } = await supabaseClient
-        .from("profiles")
-        .select("*")
-        .eq("id", profileId)
-        .maybeSingle();
-
-    if (error) {
-        pageStatus.textContent = "Couldn't load this profile: " + error.message;
-        return;
-    }
-
-    if (!data) {
-        pageStatus.textContent = "Couldn't find that profile.";
-        return;
-    }
-
-    viewedProfile = data;
-
-    renderProfile(data);
-
-    if (viewingOwnProfile) {
-        $("profileActions").hidden = false;
-    }
-
-    await loadPosts();
-
-    profileContent.hidden = false;
-    pageStatus.hidden = true;
+    profileAvatar.className = `avatar avatar-${selected}`;
+    avatarFallback.className = `avatar-fallback avatar-${selected}`;
 }
 
-function renderProfile(profile) {
-    const username = profile.username || "User";
-    const displayName = profile.display_name || username;
-
-    $("profileName").textContent = displayName;
-    $("profileUsername").textContent = "@" + username;
-    $("profilePronouns").textContent = profile.pronouns || "";
-    $("profileBio").textContent = profile.description || "Nothing here yet.";
-
-    $("profileBanner").style.backgroundImage = profile.banner_url
-        ? `url("${profile.banner_url}")`
-        : "none";
-
-    profileContent.style.backgroundImage = profile.profile_background
-        ? `url("${profile.profile_background}")`
-        : "none";
-
-    const shape = ["circle", "square", "star", "octagon"].includes(profile.avatar_shape)
-        ? profile.avatar_shape
-        : "circle";
-
-    $("avatarWrap").dataset.shape = shape;
-
-    $("avatarFallback").textContent = displayName.charAt(0).toUpperCase() || "?";
-
-    const avatar = $("profileAvatar");
-
-    avatar.onerror = () => {
-        avatar.classList.remove("visible");
-        $("avatarFallback").hidden = false;
-    };
-
-    if (profile.avatar_url) {
-        avatar.src = profile.avatar_url;
-        avatar.classList.add("visible");
-        $("avatarFallback").hidden = true;
+function setProfileBackground(url) {
+    if (url) {
+        profileContent.style.backgroundImage = `linear-gradient(rgba(8,8,8,.84), rgba(8,8,8,.94)), url("${url}")`;
+        profileContent.style.backgroundSize = "cover";
+        profileContent.style.backgroundPosition = "center";
+        profileContent.style.backgroundAttachment = "fixed";
     } else {
-        avatar.removeAttribute("src");
-        avatar.classList.remove("visible");
-        $("avatarFallback").hidden = false;
+        profileContent.style.backgroundImage = "none";
     }
-
-    document.title = `JEEF — ${displayName}`;
 }
 
-async function loadPosts() {
-    const { data, error } = await supabaseClient
-        .from("content")
-        .select("id, user_id, content_type, body, media_url, is_published, created_at")
-        .eq("user_id", viewedProfile.id)
-        .eq("is_published", true)
-        .order("created_at", { ascending: false });
-
-    if (error) {
-        profilePostsContainer.innerHTML = "";
-        profilePostsContainer.appendChild(
-            makeElement("div", "no-posts", "Couldn't load posts: " + error.message)
-        );
-        return;
-    }
-
-    profilePosts = data || [];
-
-    $("contentCount").textContent =
-        `${profilePosts.length} ${profilePosts.length === 1 ? "post" : "posts"}`;
-
-    renderPosts();
-    renderManagePosts();
+function makeProfileLink(userId, text, className) {
+    const link = document.createElement("a");
+    link.href = `profile.html?user=${encodeURIComponent(userId)}`;
+    link.textContent = text;
+    link.className = className;
+    return link;
 }
 
-function renderPosts() {
-    profilePostsContainer.innerHTML = "";
-
-    if (profilePosts.length === 0) {
-        profilePostsContainer.appendChild(
-            makeElement(
-                "div",
-                "no-posts",
-                viewingOwnProfile
-                    ? "You haven't shared anything yet."
-                    : "They haven't shared anything yet."
-            )
-        );
-        return;
-    }
-
-    profilePosts.forEach(post => {
-        const card = makeElement("article", "profile-post");
-
-        if (post.body) {
-            card.appendChild(
-                makeElement("div", "profile-post-body", post.body)
-            );
-        }
-
-        if (post.media_url) {
-            if (isVideo(post)) {
-                const media = document.createElement("video");
-                media.className = "profile-post-media";
-                media.src = post.media_url;
-                media.controls = true;
-                media.playsInline = true;
-                media.preload = "metadata";
-                card.appendChild(media);
-            } else {
-                const media = document.createElement("img");
-                media.className = "profile-post-media";
-                media.src = post.media_url;
-                media.alt = "Post image";
-                media.loading = "lazy";
-                card.appendChild(media);
-            }
-        }
-
-        card.appendChild(
-            makeElement("div", "profile-post-footer", formatDate(post.created_at))
-        );
-
-        profilePostsContainer.appendChild(card);
-    });
-}
-
-function renderManagePosts() {
-    managePostsContainer.innerHTML = "";
-
-    if (!profilePosts.length) {
-        managePostsContainer.appendChild(
-            makeElement("div", "no-posts", "Your posts will show up here.")
-        );
-        return;
-    }
-
-    profilePosts.forEach(post => {
-        const item = makeElement("div", "manage-post");
-        const info = makeElement("div", "manage-post-info");
-
-        info.appendChild(
-            makeElement(
-                "strong",
-                "",
-                isVideo(post) ? "Video" : "Post"
-            )
-        );
-
-        info.appendChild(
-            makeElement(
-                "span",
-                "",
-                (post.body || "No text") + " · " + formatDate(post.created_at)
-            )
-        );
-
-        const deleteButton = makeElement("button", "delete-button", "Delete");
-        deleteButton.type = "button";
-
-        deleteButton.addEventListener("click", () => deletePost(post, deleteButton));
-
-        item.append(info, deleteButton);
-        managePostsContainer.appendChild(item);
-    });
-}
-
-async function uploadFile(bucket, file, folder) {
+async function uploadFile(file, bucket, folder, maximumSize) {
     if (!file) return null;
 
-    const safeName = file.name
-        .toLowerCase()
-        .replace(/[^a-z0-9._-]/g, "-");
+    if (file.size > maximumSize) {
+        throw new Error(
+            `This file is too large. Maximum size: ${Math.round(maximumSize / 1024 / 1024)} MB.`
+        );
+    }
 
-    const path = `${currentUser.id}/${folder}-${crypto.randomUUID()}-${safeName}`;
+    const extension = file.name.includes(".")
+        ? file.name.split(".").pop().toLowerCase()
+        : "file";
+
+    const path = `${currentUser.id}/${folder}/${crypto.randomUUID()}.${extension}`;
 
     const { error } = await supabaseClient.storage
         .from(bucket)
         .upload(path, file, {
-            contentType: file.type,
+            cacheControl: "3600",
             upsert: false
         });
 
@@ -278,83 +129,689 @@ async function uploadFile(bucket, file, folder) {
     return data.publicUrl;
 }
 
-function validateImage(file) {
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-        throw new Error("Please choose an image file.");
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-        throw new Error("Images must be 10 MB or smaller.");
-    }
-}
-
-function validateContentFile(file, type) {
-    if (!file) return;
-
-    if (type === "video") {
-        if (!file.type.startsWith("video/")) {
-            throw new Error("Please choose a video file.");
-        }
-
-        if (file.size > 100 * 1024 * 1024) {
-            throw new Error("Videos must be 100 MB or smaller.");
-        }
-    } else {
-        if (!file.type.startsWith("image/")) {
-            throw new Error("Please choose an image for your post.");
-        }
-
-        if (file.size > 10 * 1024 * 1024) {
-            throw new Error("Images must be 10 MB or smaller.");
-        }
-    }
-}
-
-$("profileForm").addEventListener("submit", async event => {
-    event.preventDefault();
-
-    if (!viewingOwnProfile || !viewedProfile) return;
-
-    const button = $("saveProfileButton");
-    button.disabled = true;
-    button.textContent = "Saving...";
-    $("editMessage").textContent = "";
+function getStoragePath(publicUrl, bucket) {
+    if (!publicUrl) return null;
 
     try {
-        const avatarFile = $("avatarInput").files[0];
-        const bannerFile = $("bannerInput").files[0];
-        const backgroundFile = $("backgroundInput").files[0];
+        const url = new URL(publicUrl);
+        const marker = `/storage/v1/object/public/${bucket}/`;
+        const index = url.pathname.indexOf(marker);
 
-        validateImage(avatarFile);
-        validateImage(bannerFile);
-        validateImage(backgroundFile);
+        if (index === -1) return null;
 
-        let avatarUrl = viewedProfile.avatar_url || null;
-        let bannerUrl = viewedProfile.banner_url || null;
-        let backgroundUrl = viewedProfile.profile_background || null;
+        return decodeURIComponent(url.pathname.slice(index + marker.length));
+    } catch {
+        return null;
+    }
+}
 
-        if (avatarFile) {
-            avatarUrl = await uploadFile("profile-assets", avatarFile, "avatar");
+async function removeStorageFile(publicUrl, bucket) {
+    const path = getStoragePath(publicUrl, bucket);
+
+    if (!path) return;
+
+    const { error } = await supabaseClient.storage
+        .from(bucket)
+        .remove([path]);
+
+    if (error) {
+        console.error("Storage cleanup failed:", error);
+    }
+}
+
+async function loadProfile() {
+    if (!supabaseClient) {
+        showPageMessage("JEEF couldn't connect to Supabase.");
+        return;
+    }
+
+    const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
+
+    if (sessionError || !sessionData.session) {
+        window.location.replace("../index.html");
+        return;
+    }
+
+    currentUser = sessionData.session.user;
+    profileId = requestedProfileId || currentUser.id;
+    isOwner = profileId === currentUser.id;
+
+    const { data: profile, error } = await supabaseClient
+        .from("profiles")
+        .select("*")
+        .eq("id", profileId)
+        .maybeSingle();
+
+    if (error || !profile) {
+        console.error("Profile loading error:", error);
+        showPageMessage("We couldn't find this profile.");
+        return;
+    }
+
+    profileData = profile;
+
+    await loadRelationships();
+    renderProfile();
+
+    profileContent.hidden = false;
+    pageMessage.hidden = true;
+
+    await loadContent();
+}
+
+function renderProfile() {
+    const username = profileData.username || "creator";
+    const name = profileData.display_name || username;
+
+    displayName.textContent = name;
+    profileUsername.textContent = `@${username}`;
+
+    profilePronouns.textContent = profileData.pronouns || "";
+    profilePronouns.hidden = !profileData.pronouns;
+
+    profileDescription.textContent = profileData.description || "";
+    profileDescription.hidden = !profileData.description;
+
+    if (profileData.avatar_url) {
+        profileAvatar.src = profileData.avatar_url;
+        profileAvatar.hidden = false;
+        avatarFallback.hidden = true;
+
+        profileAvatar.onerror = () => {
+            profileAvatar.hidden = true;
+            avatarFallback.hidden = false;
+        };
+    } else {
+        profileAvatar.hidden = true;
+        avatarFallback.hidden = false;
+        avatarFallback.textContent = name.charAt(0).toUpperCase();
+    }
+
+    setAvatarShape(profileData.avatar_shape);
+
+    if (profileData.banner_url) {
+        profileBanner.style.backgroundImage =
+            `url("${profileData.banner_url}")`;
+        profileBanner.querySelector(".banner-fallback").hidden = true;
+    } else {
+        profileBanner.style.backgroundImage = "none";
+        profileBanner.querySelector(".banner-fallback").hidden = false;
+    }
+
+    setProfileBackground(profileData.profile_background);
+
+    ownerActions.hidden = !isOwner;
+    visitorActions.hidden = isOwner;
+
+    if (!isOwner) {
+        const isFavorite = favoriteCreators.has(profileId);
+        favoriteButton.textContent = isFavorite ? "Favorited" : "Favorite";
+        favoriteButton.classList.toggle("selected", isFavorite);
+    }
+}
+
+async function loadRelationships() {
+    const { data: likes, error: likesError } = await supabaseClient
+        .from("content_likes")
+        .select("content_id")
+        .eq("user_id", currentUser.id);
+
+    if (likesError) {
+        console.error("Like loading error:", likesError);
+    } else {
+        likedContent = new Set(
+            (likes || []).map(item => item.content_id)
+        );
+    }
+
+    const { data: follows, error: followsError } = await supabaseClient
+        .from("follows")
+        .select("following_id")
+        .eq("follower_id", currentUser.id);
+
+    if (followsError) {
+        console.error("Favorite loading error:", followsError);
+    } else {
+        favoriteCreators = new Set(
+            (follows || []).map(item => item.following_id)
+        );
+    }
+}
+
+async function toggleFavorite() {
+    if (isOwner) return;
+
+    favoriteButton.disabled = true;
+
+    if (favoriteCreators.has(profileId)) {
+        const { error } = await supabaseClient
+            .from("follows")
+            .delete()
+            .eq("follower_id", currentUser.id)
+            .eq("following_id", profileId);
+
+        if (error) {
+            console.error("Unfavorite error:", error);
+            setStatus(editProfileStatus, "Couldn't update favorites.");
+            favoriteButton.disabled = false;
+            return;
         }
 
-        if (bannerFile) {
-            bannerUrl = await uploadFile("profile-assets", bannerFile, "banner");
+        favoriteCreators.delete(profileId);
+    } else {
+        const { error } = await supabaseClient
+            .from("follows")
+            .insert({
+                follower_id: currentUser.id,
+                following_id: profileId
+            });
+
+        if (error) {
+            console.error("Favorite error:", error);
+            window.alert("Couldn't favorite this creator. Please try again.");
+            favoriteButton.disabled = false;
+            return;
         }
 
-        if (backgroundFile) {
-            backgroundUrl = await uploadFile("profile-assets", backgroundFile, "background");
+        favoriteCreators.add(profileId);
+    }
+
+    const selected = favoriteCreators.has(profileId);
+    favoriteButton.textContent = selected ? "Favorited" : "Favorite";
+    favoriteButton.classList.toggle("selected", selected);
+    favoriteButton.disabled = false;
+}
+
+async function loadContent() {
+    profilePosts.replaceChildren();
+
+    const { data, error } = await supabaseClient
+        .from("content")
+        .select("id, user_id, content_type, body, media_url, is_published, created_at")
+        .eq("user_id", profileId)
+        .eq("is_published", true)
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Profile content error:", error);
+        showContentMessage("Couldn't load this creator's content.");
+        return;
+    }
+
+    const items = data || [];
+    const contentIds = items.map(item => item.id);
+
+    const { data: likes, error: likesError } = contentIds.length
+        ? await supabaseClient
+            .from("content_likes")
+            .select("content_id, user_id")
+            .in("content_id", contentIds)
+        : { data: [], error: null };
+
+    if (likesError) {
+        console.error("Profile likes error:", likesError);
+    }
+
+    const { data: comments, error: commentsError } = contentIds.length
+        ? await supabaseClient
+            .from("content_comments")
+            .select("content_id")
+            .in("content_id", contentIds)
+        : { data: [], error: null };
+
+    if (commentsError) {
+        console.error("Profile comment count error:", commentsError);
+    }
+
+    const likeCounts = new Map();
+    const commentCounts = new Map();
+
+    (likes || []).forEach(like => {
+        likeCounts.set(
+            like.content_id,
+            (likeCounts.get(like.content_id) || 0) + 1
+        );
+    });
+
+    (comments || []).forEach(comment => {
+        commentCounts.set(
+            comment.content_id,
+            (commentCounts.get(comment.content_id) || 0) + 1
+        );
+    });
+
+    contentItems = items.map(item => ({
+        ...item,
+        likeCount: likeCounts.get(item.id) || 0,
+        commentCount: commentCounts.get(item.id) || 0
+    }));
+
+    renderContent();
+
+    if (isOwner) {
+        renderManageList();
+    }
+}
+
+function showContentMessage(message) {
+    profilePosts.replaceChildren();
+
+    const element = document.createElement("p");
+    element.className = "page-message";
+    element.textContent = message;
+
+    profilePosts.appendChild(element);
+}
+
+function renderContent() {
+    profilePosts.replaceChildren();
+
+    const filtered = currentFilter === "all"
+        ? contentItems
+        : contentItems.filter(item => item.content_type === currentFilter);
+
+    if (filtered.length === 0) {
+        showContentMessage("Nothing has been posted here yet.");
+        return;
+    }
+
+    filtered.forEach(item => {
+        profilePosts.appendChild(createPostCard(item));
+    });
+}
+
+function createPostCard(item) {
+    const card = document.createElement("article");
+    card.className = "profile-post";
+
+    if (item.body) {
+        const body = document.createElement("div");
+        body.className = "post-body";
+        body.textContent = item.body;
+        card.appendChild(body);
+    }
+
+    if (item.media_url) {
+        if (item.content_type === "video") {
+            const video = document.createElement("video");
+            video.className = "post-media";
+            video.src = item.media_url;
+            video.controls = true;
+            video.playsInline = true;
+            video.preload = "metadata";
+            card.appendChild(video);
+        } else {
+            const image = document.createElement("img");
+            image.className = "post-media";
+            image.src = item.media_url;
+            image.alt = "Post image";
+            image.loading = "lazy";
+            card.appendChild(image);
+        }
+    }
+
+    const meta = document.createElement("div");
+    meta.className = "post-meta";
+
+    const type = document.createElement("span");
+    type.textContent = item.content_type === "video" ? "Video" : "Post";
+
+    const date = document.createElement("span");
+    date.textContent = formatDate(item.created_at);
+
+    meta.append(type, date);
+    card.appendChild(meta);
+
+    const actions = document.createElement("div");
+    actions.className = "post-actions";
+
+    const likeButton = document.createElement("button");
+    likeButton.className = "post-action-button";
+    likeButton.classList.toggle("selected", likedContent.has(item.id));
+    likeButton.textContent =
+        `${likedContent.has(item.id) ? "Liked" : "Like"} · ${item.likeCount}`;
+
+    likeButton.addEventListener("click", () => toggleLike(item, likeButton));
+
+    const commentButton = document.createElement("button");
+    commentButton.className = "post-action-button";
+    commentButton.textContent = `Comments · ${item.commentCount}`;
+
+    const commentsSection = document.createElement("section");
+    commentsSection.className = "post-comments";
+    commentsSection.hidden = !openCommentSections.has(item.id);
+
+    commentButton.addEventListener("click", async () => {
+        const opening = commentsSection.hidden;
+        commentsSection.hidden = !opening;
+
+        if (opening) {
+            openCommentSections.add(item.id);
+            await loadComments(item, commentsSection, commentButton);
+        } else {
+            openCommentSections.delete(item.id);
+        }
+    });
+
+    actions.append(likeButton, commentButton);
+    card.append(actions, commentsSection);
+
+    return card;
+}
+
+async function toggleLike(item, button) {
+    button.disabled = true;
+
+    if (likedContent.has(item.id)) {
+        const { error } = await supabaseClient
+            .from("content_likes")
+            .delete()
+            .eq("content_id", item.id)
+            .eq("user_id", currentUser.id);
+
+        if (error) {
+            console.error("Unlike error:", error);
+            window.alert("Couldn't remove your like.");
+            button.disabled = false;
+            return;
+        }
+
+        likedContent.delete(item.id);
+        item.likeCount = Math.max(0, item.likeCount - 1);
+    } else {
+        const { error } = await supabaseClient
+            .from("content_likes")
+            .insert({
+                content_id: item.id,
+                user_id: currentUser.id
+            });
+
+        if (error) {
+            console.error("Like error:", error);
+            window.alert("Couldn't like this content.");
+            button.disabled = false;
+            return;
+        }
+
+        likedContent.add(item.id);
+        item.likeCount += 1;
+    }
+
+    button.classList.toggle("selected", likedContent.has(item.id));
+    button.textContent =
+        `${likedContent.has(item.id) ? "Liked" : "Like"} · ${item.likeCount}`;
+
+    button.disabled = false;
+}
+
+async function loadComments(item, section, commentButton) {
+    section.replaceChildren();
+
+    const { data: comments, error } = await supabaseClient
+        .from("content_comments")
+        .select("id, content_id, user_id, body, created_at")
+        .eq("content_id", item.id)
+        .order("created_at", { ascending: true });
+
+    if (error) {
+        console.error("Comment loading error:", error);
+        section.textContent = "Couldn't load comments.";
+        return;
+    }
+
+    const userIds = [...new Set(
+        (comments || []).map(comment => comment.user_id).filter(Boolean)
+    )];
+
+    let profilesById = {};
+
+    if (userIds.length > 0) {
+        const { data: profiles } = await supabaseClient
+            .from("profiles")
+            .select("id, username, display_name")
+            .in("id", userIds);
+
+        (profiles || []).forEach(profile => {
+            profilesById[profile.id] = profile;
+        });
+    }
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Comments";
+
+    const list = document.createElement("div");
+    list.className = "comment-list";
+
+    if (!comments || comments.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "page-message";
+        empty.textContent = "No comments yet. Start the conversation!";
+        list.appendChild(empty);
+    }
+
+    (comments || []).forEach(comment => {
+        const element = document.createElement("div");
+        element.className = "comment-item";
+
+        const top = document.createElement("div");
+        top.className = "comment-top";
+
+        const author = profilesById[comment.user_id];
+        const authorName =
+            author?.display_name || author?.username || "JEEF Creator";
+
+        if (comment.user_id) {
+            top.appendChild(
+                makeProfileLink(comment.user_id, authorName, "comment-author")
+            );
+        }
+
+        const date = document.createElement("span");
+        date.className = "comment-date";
+        date.textContent = formatDate(comment.created_at);
+        top.appendChild(date);
+
+        const body = document.createElement("div");
+        body.className = "comment-text";
+        body.textContent = comment.body;
+
+        element.append(top, body);
+
+        if (comment.user_id === currentUser.id) {
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "comment-delete";
+            deleteButton.textContent = "Delete";
+
+            deleteButton.addEventListener("click", async () => {
+                await deleteComment(comment, item, section, commentButton);
+            });
+
+            element.appendChild(deleteButton);
+        }
+
+        list.appendChild(element);
+    });
+
+    const form = document.createElement("form");
+    form.className = "comment-form";
+
+    const input = document.createElement("textarea");
+    input.className = "comment-input";
+    input.placeholder = "Write a comment...";
+    input.rows = 2;
+    input.maxLength = 2000;
+    input.required = true;
+
+    const submit = document.createElement("button");
+    submit.className = "comment-submit";
+    submit.type = "submit";
+    submit.textContent = "Comment";
+
+    const status = document.createElement("p");
+    status.className = "comment-status";
+
+    form.append(input, submit);
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const body = input.value.trim();
+
+        if (!body) return;
+
+        submit.disabled = true;
+        status.textContent = "Posting...";
+
+        const { error: insertError } = await supabaseClient
+            .from("content_comments")
+            .insert({
+                content_id: item.id,
+                user_id: currentUser.id,
+                body
+            });
+
+        if (insertError) {
+            console.error("Comment insert error:", insertError);
+            status.textContent = "Couldn't post your comment.";
+            submit.disabled = false;
+            return;
+        }
+
+        item.commentCount += 1;
+        commentButton.textContent = `Comments · ${item.commentCount}`;
+
+        await loadComments(item, section, commentButton);
+    });
+
+    section.append(heading, list, form, status);
+}
+
+async function deleteComment(comment, item, section, commentButton) {
+    if (!window.confirm("Delete this comment?")) return;
+
+    const { error } = await supabaseClient
+        .from("content_comments")
+        .delete()
+        .eq("id", comment.id)
+        .eq("user_id", currentUser.id);
+
+    if (error) {
+        console.error("Comment deletion error:", error);
+        window.alert("Couldn't delete this comment.");
+        return;
+    }
+
+    item.commentCount = Math.max(0, item.commentCount - 1);
+    commentButton.textContent = `Comments · ${item.commentCount}`;
+
+    await loadComments(item, section, commentButton);
+}
+
+function renderManageList() {
+    manageContentList.replaceChildren();
+
+    if (contentItems.length === 0) {
+        const message = document.createElement("p");
+        message.className = "page-message";
+        message.textContent = "You haven't published anything yet.";
+        manageContentList.appendChild(message);
+        return;
+    }
+
+    contentItems.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "manage-item";
+
+        const label = document.createElement("span");
+        label.textContent = `${item.content_type === "video" ? "Video" : "Post"} · ${formatDate(item.created_at)}`;
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "delete-content-button";
+        deleteButton.textContent = "Delete";
+
+        deleteButton.addEventListener("click", () => deleteContent(item));
+
+        row.append(label, deleteButton);
+        manageContentList.appendChild(row);
+    });
+}
+
+async function deleteContent(item) {
+    if (!window.confirm("Delete this content permanently?")) return;
+
+    const { error } = await supabaseClient
+        .from("content")
+        .delete()
+        .eq("id", item.id)
+        .eq("user_id", currentUser.id);
+
+    if (error) {
+        console.error("Content deletion error:", error);
+        window.alert("Couldn't delete this content.");
+        return;
+    }
+
+    if (item.media_url) {
+        await removeStorageFile(item.media_url, "content-media");
+    }
+
+    await loadContent();
+}
+
+async function saveProfile(event) {
+    event.preventDefault();
+
+    const submitButton = editProfileForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    setStatus(editProfileStatus, "Saving profile...");
+
+    let avatarUrl = profileData.avatar_url;
+    let bannerUrl = profileData.banner_url;
+    let backgroundUrl = profileData.profile_background;
+
+    try {
+        if (avatarInput.files[0]) {
+            const uploaded = await uploadFile(
+                avatarInput.files[0],
+                "profile-assets",
+                "avatars",
+                10 * 1024 * 1024
+            );
+
+            avatarUrl = uploaded;
+        }
+
+        if (bannerInput.files[0]) {
+            const uploaded = await uploadFile(
+                bannerInput.files[0],
+                "profile-assets",
+                "banners",
+                10 * 1024 * 1024
+            );
+
+            bannerUrl = uploaded;
+        }
+
+        if (backgroundInput.files[0]) {
+            const uploaded = await uploadFile(
+                backgroundInput.files[0],
+                "profile-assets",
+                "backgrounds",
+                10 * 1024 * 1024
+            );
+
+            backgroundUrl = uploaded;
         }
 
         const updates = {
-            display_name: $("displayNameInput").value.trim(),
-            pronouns: $("pronounsInput").value.trim(),
-            description: $("bioInput").value.trim(),
+            display_name: document.getElementById("displayNameInput").value.trim(),
+            pronouns: document.getElementById("pronounsInput").value.trim(),
+            description: document.getElementById("descriptionInput").value.trim(),
             avatar_url: avatarUrl,
             banner_url: bannerUrl,
             profile_background: backgroundUrl,
-            avatar_shape: $("avatarShapeInput").value,
+            avatar_shape: document.getElementById("avatarShapeInput").value,
             updated_at: new Date().toISOString()
         };
 
@@ -367,50 +824,89 @@ $("profileForm").addEventListener("submit", async event => {
 
         if (error) throw error;
 
-        viewedProfile = data;
-        renderProfile(data);
+        const oldAvatar = profileData.avatar_url;
+        const oldBanner = profileData.banner_url;
+        const oldBackground = profileData.profile_background;
 
-        $("avatarInput").value = "";
-        $("bannerInput").value = "";
-        $("backgroundInput").value = "";
+        profileData = data;
 
-        $("editPanel").hidden = true;
-        $("editMessage").textContent = "Your profile has been saved.";
+        if (oldAvatar && oldAvatar !== avatarUrl) {
+            await removeStorageFile(oldAvatar, "profile-assets");
+        }
+
+        if (oldBanner && oldBanner !== bannerUrl) {
+            await removeStorageFile(oldBanner, "profile-assets");
+        }
+
+        if (oldBackground && oldBackground !== backgroundUrl) {
+            await removeStorageFile(oldBackground, "profile-assets");
+        }
+
+        renderProfile();
+        setStatus(editProfileStatus, "Your profile has been saved.");
+
+        editProfileForm.reset();
+        fillProfileForm();
     } catch (error) {
-        $("editMessage").textContent = "Couldn't save: " + error.message;
-    } finally {
-        button.disabled = false;
-        button.textContent = "Save changes";
+        console.error("Profile save error:", error);
+        setStatus(editProfileStatus, error.message || "Couldn't save your profile.");
     }
-});
 
-$("contentForm").addEventListener("submit", async event => {
+    submitButton.disabled = false;
+}
+
+function fillProfileForm() {
+    document.getElementById("displayNameInput").value =
+        profileData.display_name || "";
+
+    document.getElementById("pronounsInput").value =
+        profileData.pronouns || "";
+
+    document.getElementById("descriptionInput").value =
+        profileData.description || "";
+
+    document.getElementById("avatarShapeInput").value =
+        profileData.avatar_shape || "circle";
+}
+
+async function publishContent(event) {
     event.preventDefault();
 
-    if (!viewingOwnProfile) return;
-
-    const button = $("publishButton");
-    const message = $("contentMessage");
-    const type = $("contentTypeInput").value;
-    const body = $("contentTextInput").value.trim();
-    const file = $("contentMediaInput").files[0];
+    const submitButton = contentForm.querySelector('button[type="submit"]');
+    const type = document.getElementById("contentTypeInput").value;
+    const body = document.getElementById("contentBodyInput").value.trim();
+    const file = contentFileInput.files[0];
 
     if (!body && !file) {
-        message.textContent = "Add some text or choose a file first.";
+        setStatus(contentStatus, "Write something or choose a file first.");
         return;
     }
 
-    button.disabled = true;
-    button.textContent = "Sharing...";
-    message.textContent = "";
+    if (type === "video" && file && !file.type.startsWith("video/")) {
+        setStatus(contentStatus, "Please choose a video file.");
+        return;
+    }
+
+    if (type === "post" && file && !file.type.startsWith("image/")) {
+        setStatus(contentStatus, "Posts can only contain images.");
+        return;
+    }
+
+    submitButton.disabled = true;
+    setStatus(contentStatus, "Publishing...");
 
     try {
-        validateContentFile(file, type);
-
         let mediaUrl = null;
 
         if (file) {
-            mediaUrl = await uploadFile("content-media", file, type);
+            mediaUrl = await uploadFile(
+                file,
+                "content-media",
+                type === "video" ? "videos" : "images",
+                type === "video"
+                    ? 50 * 1024 * 1024
+                    : 10 * 1024 * 1024
+            );
         }
 
         const { error } = await supabaseClient
@@ -418,114 +914,97 @@ $("contentForm").addEventListener("submit", async event => {
             .insert({
                 user_id: currentUser.id,
                 content_type: type,
-                body: body || null,
+                body,
                 media_url: mediaUrl,
                 is_published: true
             });
 
         if (error) throw error;
 
-        $("contentTextInput").value = "";
-        $("contentMediaInput").value = "";
-        message.textContent = "Shared!";
+        contentForm.reset();
+        setStatus(contentStatus, "Your content has been published!");
 
-        await loadPosts();
+        await loadContent();
     } catch (error) {
-        message.textContent = "Couldn't share that: " + error.message;
-    } finally {
-        button.disabled = false;
-        button.textContent = "Share it";
+        console.error("Content publishing error:", error);
+        setStatus(contentStatus, error.message || "Couldn't publish your content.");
     }
+
+    submitButton.disabled = false;
+}
+
+function togglePanel(panel) {
+    const willOpen = panel.hidden;
+
+    editProfilePanel.hidden = true;
+    manageContentPanel.hidden = true;
+
+    panel.hidden = !willOpen;
+}
+
+document.getElementById("homeButton").addEventListener("click", () => {
+    window.location.href = "../home/home.html";
 });
 
-async function deletePost(post, button) {
-    if (!confirm("Delete this post? This can't be undone.")) return;
+document.getElementById("profileButton").addEventListener("click", () => {
+    window.location.href = "profile.html";
+});
 
+document.getElementById("settingsButton").addEventListener("click", () => {
+    window.location.href = "../settings/settings.html";
+});
+
+document.getElementById("shopButton").addEventListener("click", () => {
+    window.alert("The Cosmetics Shop is still being built!");
+});
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+    const button = document.getElementById("logoutButton");
     button.disabled = true;
-    button.textContent = "Deleting...";
-
-    const { error } = await supabaseClient
-        .from("content")
-        .delete()
-        .eq("id", post.id)
-        .eq("user_id", currentUser.id);
-
-    if (error) {
-        alert("Couldn't delete that post: " + error.message);
-        button.disabled = false;
-        button.textContent = "Delete";
-        return;
-    }
-
-    if (post.media_url) {
-        const buckets = ["content-media"];
-        for (const bucket of buckets) {
-            const marker = `/storage/v1/object/public/${bucket}/`;
-
-            if (post.media_url.includes(marker)) {
-                const path = decodeURIComponent(post.media_url.split(marker)[1]);
-
-                await supabaseClient.storage.from(bucket).remove([path]);
-            }
-        }
-    }
-
-    await loadPosts();
-}
-
-function openPanel(panelToOpen) {
-    $("editPanel").hidden = panelToOpen !== "edit";
-    $("managePanel").hidden = panelToOpen !== "manage";
-
-    panelToOpen === "edit"
-        ? $("editPanel").scrollIntoView({ behavior: "smooth" })
-        : $("managePanel").scrollIntoView({ behavior: "smooth" });
-}
-
-$("editProfileButton").addEventListener("click", () => {
-    $("displayNameInput").value = viewedProfile.display_name || "";
-    $("pronounsInput").value = viewedProfile.pronouns || "";
-    $("bioInput").value = viewedProfile.description || "";
-    $("avatarShapeInput").value = viewedProfile.avatar_shape || "circle";
-
-    $("editMessage").textContent = "";
-    openPanel("edit");
-});
-
-$("manageContentButton").addEventListener("click", () => {
-    openPanel("manage");
-});
-
-$("closeEditButton").addEventListener("click", () => {
-    $("editPanel").hidden = true;
-});
-
-$("closeManageButton").addEventListener("click", () => {
-    $("managePanel").hidden = true;
-});
-
-$("contentTypeInput").addEventListener("change", () => {
-    const type = $("contentTypeInput").value;
-    $("contentMediaInput").accept =
-        type === "video" ? "video/*" : "image/*";
-});
-
-$("logoutButton").addEventListener("click", async () => {
-    $("logoutButton").disabled = true;
+    button.textContent = "Logging out...";
 
     const { error } = await supabaseClient.auth.signOut();
 
     if (error) {
-        $("logoutButton").disabled = false;
-        alert(error.message);
+        button.disabled = false;
+        button.textContent = "Log out";
+        window.alert(error.message);
         return;
     }
 
     window.location.replace("../index.html");
 });
 
-$("shopButton").addEventListener("click", () => {
-    alert("The shop isn't ready yet.");
+document.getElementById("editProfileButton").addEventListener("click", () => {
+    fillProfileForm();
+    togglePanel(editProfilePanel);
 });
 
-loadProfilePage();
+document.getElementById("manageContentButton").addEventListener("click", () => {
+    togglePanel(manageContentPanel);
+});
+
+favoriteButton.addEventListener("click", toggleFavorite);
+
+document.querySelectorAll("[data-close]").forEach(button => {
+    button.addEventListener("click", () => {
+        document.getElementById(button.dataset.close).hidden = true;
+    });
+});
+
+editProfileForm.addEventListener("submit", saveProfile);
+contentForm.addEventListener("submit", publishContent);
+
+profileFilters.forEach(button => {
+    button.addEventListener("click", () => {
+        currentFilter = button.dataset.filter;
+
+        profileFilters.forEach(filter => {
+            filter.classList.toggle("active", filter === button);
+        });
+
+        renderContent();
+    });
+});
+
+loadProfile();

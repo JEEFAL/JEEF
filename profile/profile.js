@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 
 const pageMessage = $("pageMessage");
 const profileContent = $("profileContent");
+const profilePage = $("profilePage");
 const profileBanner = $("profileBanner");
 const profileAvatar = $("profileAvatar");
 const avatarFallback = $("avatarFallback");
@@ -36,6 +37,18 @@ const contentFileInput = $("contentFileInput");
 const profileFilters = document.querySelectorAll(".profile-filter");
 const params = new URLSearchParams(window.location.search);
 const requestedProfileId = params.get("user");
+
+const themeElements = [
+    "pageBackground",
+    "mainDisplay",
+    "topBar",
+    "settingsButton",
+    "profileButton",
+    "videosButton",
+    "postsButton",
+    "imagesButton",
+    "feedButton"
+];
 
 let currentUser = null;
 let profileId = null;
@@ -120,6 +133,107 @@ function setProfileButtonImage(url) {
     );
 
     profileContent.classList.add("has-button-image");
+}
+
+function applyTheme(theme = {}) {
+    const elements = theme.elements || {};
+
+    const styleTargets = {
+        pageBackground: profilePage,
+        mainDisplay: profileContent.querySelector(".profile-header"),
+        topBar: document.querySelector(".topbar"),
+        settingsButton: $("settingsButton"),
+        profileButton: $("profileButton"),
+        videosButton: document.querySelector('[data-filter="video"]'),
+        postsButton: document.querySelector('[data-filter="post"]'),
+        imagesButton: null,
+        feedButton: document.querySelector('[data-filter="all"]')
+    };
+
+    themeElements.forEach(key => {
+        const target = styleTargets[key];
+        const settings = elements[key] || {};
+
+        if (!target) return;
+
+        const color = settings.color || "";
+        const image = settings.image_url || "";
+
+        const colorProperty = `--theme-${key}-color`;
+        const imageProperty = `--theme-${key}-image`;
+
+        target.style.setProperty(
+            colorProperty,
+            color || "transparent"
+        );
+
+        target.style.setProperty(
+            imageProperty,
+            image ? `url(${JSON.stringify(image)})` : "none"
+        );
+
+        if (key === "pageBackground") {
+            target.style.backgroundColor = color || "#080808";
+            target.style.backgroundImage = image
+                ? `url(${JSON.stringify(image)})`
+                : "none";
+        }
+
+        if (key === "mainDisplay") {
+            target.style.backgroundColor = color || "#101010";
+            target.style.backgroundImage = image
+                ? `url(${JSON.stringify(image)})`
+                : "none";
+            target.style.backgroundSize = "cover";
+            target.style.backgroundPosition = "center";
+        }
+
+        if (key === "topBar") {
+            target.style.backgroundColor = color || "#0d0d0d";
+            target.style.backgroundImage = image
+                ? `url(${JSON.stringify(image)})`
+                : "none";
+        }
+
+        if (key !== "pageBackground" && key !== "mainDisplay" && key !== "topBar") {
+            target.style.backgroundColor = color || "";
+            target.style.backgroundImage = image
+                ? `url(${JSON.stringify(image)})`
+                : "none";
+            target.style.backgroundSize = "cover";
+            target.style.backgroundPosition = "center";
+        }
+    });
+
+    const avatarTextColor = theme.avatarTextColor || "#eeeeee";
+
+    profileContent.style.setProperty(
+        "--theme-avatar-text-color",
+        avatarTextColor
+    );
+}
+
+function fillThemeForm() {
+    const theme = profileData.profile_theme || {};
+    const elements = theme.elements || {};
+
+    themeElements.forEach(key => {
+        const settings = elements[key] || {};
+
+        const colorInput = $(`themeColor-${key}`);
+        const imageInput = $(`themeImage-${key}`);
+
+        if (colorInput) {
+            colorInput.value = settings.color || "#222222";
+        }
+
+        if (imageInput) {
+            imageInput.value = "";
+        }
+    });
+
+    $("avatarTextColorInput").value =
+        theme.avatarTextColor || "#eeeeee";
 }
 
 function makeProfileLink(userId, text, className) {
@@ -245,7 +359,6 @@ async function loadProfile() {
 
     } catch (error) {
         console.error("Profile loading error:", error);
-
         showPageMessage(
             `Profile error: ${error.message || JSON.stringify(error)}`
         );
@@ -294,6 +407,7 @@ function renderProfile() {
 
     setProfileBackground(profileData.profile_background);
     setProfileButtonImage(profileData.profile_buttons?.image_url || "");
+    applyTheme(profileData.profile_theme || {});
 
     ownerActions.hidden = !isOwner;
     visitorActions.hidden = isOwner;
@@ -817,6 +931,10 @@ async function saveProfile(event) {
     let backgroundUrl = profileData.profile_background;
     let buttonImageUrl = profileData.profile_buttons?.image_url || "";
 
+    const oldTheme = profileData.profile_theme || {};
+    const oldElements = oldTheme.elements || {};
+    const newElements = {};
+
     try {
         if (avatarInput.files[0]) {
             avatarUrl = await uploadFile(
@@ -854,6 +972,32 @@ async function saveProfile(event) {
             );
         }
 
+        for (const key of themeElements) {
+            const colorInput = $(`themeColor-${key}`);
+            const imageInput = $(`themeImage-${key}`);
+
+            let imageUrl = oldElements[key]?.image_url || "";
+
+            if (imageInput.files[0]) {
+                imageUrl = await uploadFile(
+                    imageInput.files[0],
+                    "profile-assets",
+                    "profile-theme",
+                    10 * 1024 * 1024
+                );
+            }
+
+            newElements[key] = {
+                color: colorInput.value,
+                image_url: imageUrl
+            };
+        }
+
+        const newTheme = {
+            elements: newElements,
+            avatarTextColor: $("avatarTextColorInput").value
+        };
+
         const updates = {
             display_name: $("displayNameInput").value.trim(),
             pronouns: $("pronounsInput").value.trim(),
@@ -866,6 +1010,7 @@ async function saveProfile(event) {
                 ...(profileData.profile_buttons || {}),
                 image_url: buttonImageUrl
             },
+            profile_theme: newTheme,
             updated_at: new Date().toISOString()
         };
 
@@ -901,6 +1046,15 @@ async function saveProfile(event) {
             await removeStorageFile(oldButtonImage, "profile-assets");
         }
 
+        for (const key of themeElements) {
+            const oldImage = oldElements[key]?.image_url || "";
+            const newImage = newElements[key]?.image_url || "";
+
+            if (oldImage && oldImage !== newImage) {
+                await removeStorageFile(oldImage, "profile-assets");
+            }
+        }
+
         renderProfile();
         setStatus(editProfileStatus, "Your profile has been saved.");
 
@@ -928,6 +1082,8 @@ function fillProfileForm() {
     bannerInput.value = "";
     backgroundInput.value = "";
     buttonImageInput.value = "";
+
+    fillThemeForm();
 }
 
 async function publishContent(event) {

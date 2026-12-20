@@ -157,8 +157,7 @@ function applyTheme(theme = {}) {
         const color = settings.color || "";
         const image = settings.image_url || "";
 
-        target.style.backgroundColor =
-            color || "";
+        target.style.backgroundColor = color || "";
 
         target.style.backgroundImage = image
             ? `url(${JSON.stringify(image)})`
@@ -193,14 +192,34 @@ function applyTheme(theme = {}) {
         }
     });
 
-    const avatarTextColor = theme.avatarTextColor || "#eeeeee";
+    const profileTextColor = theme.avatarTextColor || "#eeeeee";
+
+    profileContent.style.setProperty(
+        "--theme-profile-text-color",
+        profileTextColor
+    );
 
     profileContent.style.setProperty(
         "--theme-avatar-text-color",
-        avatarTextColor
+        profileTextColor
     );
 
-    avatarFallback.style.color = avatarTextColor;
+    avatarFallback.style.color = profileTextColor;
+
+    let textColorStyle = document.getElementById("profileTextColorStyle");
+
+    if (!textColorStyle) {
+        textColorStyle = document.createElement("style");
+        textColorStyle.id = "profileTextColorStyle";
+        document.head.appendChild(textColorStyle);
+    }
+
+    textColorStyle.textContent = `
+        #profileContent,
+        #profileContent * {
+            color: var(--theme-profile-text-color, #eeeeee) !important;
+        }
+    `;
 }
 
 function fillThemeForm() {

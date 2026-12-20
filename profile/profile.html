@@ -1,1 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JEEF — Profile</title>
+    <link rel="stylesheet" href="profile.css">
+</head>
+<body>
+    <header class="topbar">
+        <a href="../home/home.html" class="logo">JEEF.</a>
 
+        <div class="topbar-actions">
+            <a href="profile.html" class="top-button" aria-label="Profile"></a>
+            <a href="../settings/settings.html" class="top-button" aria-label="Settings"></a>
+            <button id="shopButton" class="top-button" aria-label="Shop"></button>
+            <button id="logoutButton" class="logout-button">Log out</button>
+        </div>
+    </header>
+
+    <main class="profile-page">
+        <p id="pageStatus" class="page-status">Loading profile...</p>
+
+        <section id="profileContent" class="profile-content" hidden>
+            <div class="profile-banner" id="profileBanner">
+                <div class="banner-overlay"></div>
+            </div>
+
+            <div class="profile-main">
+                <div class="profile-heading">
+                    <div class="avatar-wrap">
+                        <img id="profileAvatar" class="profile-avatar" alt="Profile picture">
+                        <div id="avatarFallback" class="avatar-fallback">?</div>
+                    </div>
+
+                    <div class="profile-heading-info">
+                        <h1 id="profileName">...</h1>
+                        <p id="profileUsername">@...</p>
+                        <p id="profilePronouns"></p>
+                    </div>
+
+                    <div id="profileActions" class="profile-actions" hidden>
+                        <button id="editProfileButton" class="main-button">
+                            Edit profile
+                        </button>
+                    </div>
+                </div>
+
+                <div class="profile-description">
+                    <p id="profileBio">Nothing here yet.</p>
+                </div>
+
+                <div class="profile-content-heading">
+                    <h2>What they've posted</h2>
+                    <span id="contentCount">0 posts</span>
+                </div>
+
+                <div id="profilePosts" class="profile-posts"></div>
+            </div>
+        </section>
+
+        <section id="editPanel" class="edit-panel" hidden>
+            <div class="edit-heading">
+                <h2>Edit your profile</h2>
+                <button id="closeEditButton" class="close-button">Close</button>
+            </div>
+
+            <form id="profileForm">
+                <label for="displayNameInput">Display name</label>
+                <input id="displayNameInput" type="text" maxlength="40" placeholder="What should people call you?">
+
+                <label for="pronounsInput">Pronouns</label>
+                <input id="pronounsInput" type="text" maxlength="40" placeholder="Optional">
+
+                <label for="bioInput">About you</label>
+                <textarea id="bioInput" maxlength="500" rows="4" placeholder="Write a little about yourself..."></textarea>
+
+                <label for="avatarInput">Profile picture</label>
+                <input id="avatarInput" type="file" accept="image/*">
+
+                <label for="bannerInput">Banner image</label>
+                <input id="bannerInput" type="file" accept="image/*">
+
+                <label for="avatarShapeInput">Profile picture shape</label>
+                <select id="avatarShapeInput">
+                    <option value="circle">Circle</option>
+                    <option value="square">Square</option>
+                    <option value="star">Star</option>
+                    <option value="octagon">Octagon</option>
+                </select>
+
+                <label for="backgroundInput">Profile background image URL</label>
+                <input id="backgroundInput" type="url" placeholder="Optional image URL">
+
+                <p id="editMessage" class="edit-message"></p>
+
+                <button id="saveProfileButton" class="save-button" type="submit">
+                    Save changes
+                </button>
+            </form>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/supabase.js"></script>
+    <script src="profile.js"></script>
+</body>
+</html>

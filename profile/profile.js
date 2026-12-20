@@ -1,4 +1,3 @@
-
 const supabaseClient = window.supabaseClient;
 
 const $ = id => document.getElementById(id);
@@ -192,34 +191,17 @@ function applyTheme(theme = {}) {
         }
     });
 
-    const profileTextColor = theme.avatarTextColor || "#eeeeee";
+    const profileTextColor =
+        theme.avatarTextColor || "#eeeeee";
 
     profileContent.style.setProperty(
         "--theme-profile-text-color",
         profileTextColor
     );
 
-    profileContent.style.setProperty(
-        "--theme-avatar-text-color",
-        profileTextColor
-    );
+    profileContent.style.color = profileTextColor;
 
     avatarFallback.style.color = profileTextColor;
-
-    let textColorStyle = document.getElementById("profileTextColorStyle");
-
-    if (!textColorStyle) {
-        textColorStyle = document.createElement("style");
-        textColorStyle.id = "profileTextColorStyle";
-        document.head.appendChild(textColorStyle);
-    }
-
-    textColorStyle.textContent = `
-        #profileContent,
-        #profileContent * {
-            color: var(--theme-profile-text-color, #eeeeee) !important;
-        }
-    `;
 }
 
 function fillThemeForm() {
@@ -1006,11 +988,11 @@ async function saveProfile(event) {
             };
         }
 
-        const avatarTextColorInput = $("avatarTextColorInput");
+        const profileTextColorInput = $("avatarTextColorInput");
 
         const newTheme = {
             elements: newElements,
-            avatarTextColor: avatarTextColorInput?.value || "#eeeeee"
+            avatarTextColor: profileTextColorInput?.value || "#eeeeee"
         };
 
         const updates = {

@@ -654,3 +654,15 @@ button:disabled {
         align-self: flex-start;
     }
 }
+
+
+#profileContent {
+    color: var(--theme-profile-text-color, #eeeeee);
+}
+
+#profileContent :is(
+    h1, h2, h3, h4, p, span, div, label,
+    button, a, small, strong, em, li
+) {
+    color: var(--theme-profile-text-color, #eeeeee);
+}

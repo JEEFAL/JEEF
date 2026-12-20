@@ -165,39 +165,64 @@ async function loadProfile() {
         return;
     }
 
-    const { data: sessionData, error: sessionError } =
-        await supabaseClient.auth.getSession();
+    try {
+        const { data: sessionData, error: sessionError } =
+            await supabaseClient.auth.getSession();
 
-    if (sessionError || !sessionData.session) {
-        window.location.replace("../index.html");
-        return;
-    }
+        if (sessionError) throw sessionError;
 
-    currentUser = sessionData.session.user;
-    profileId = requestedProfileId || currentUser.id;
-    isOwner = profileId === currentUser.id;
+        if (!sessionData.session) {
+            window.location.replace("../index.html");
+            return;
+        }
 
-    const { data: profile, error } = await supabaseClient
-        .from("profiles")
-        .select("*")
-        .eq("id", profileId)
-        .maybeSingle();
+        currentUser = sessionData.session.user;
+        profileId = requestedProfileId || currentUser.id;
+        isOwner = profileId === currentUser.id;
 
-    if (error || !profile) {
+        const { data: profile, error } = await supabaseClient
+            .from("profiles")
+            .select("*")
+            .eq("id", profileId)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        if (!profile) {
+            showPageMessage("We couldn't find this profile.");
+            return;
+        }
+
+        profileData = profile;
+
+        renderProfile();
+
+        profileContent.hidden = false;
+        pageMessage.hidden = true;
+
+        loadRelationships()
+            .then(() => {
+                if (!isOwner) {
+                    const isFavorite = favoriteCreators.has(profileId);
+                    favoriteButton.textContent =
+                        isFavorite ? "Favorited" : "Favorite";
+                    favoriteButton.classList.toggle("selected", isFavorite);
+                }
+            })
+            .catch(error => {
+                console.error("Relationship loading error:", error);
+            });
+
+        loadContent().catch(error => {
+            console.error("Profile content loading error:", error);
+            showContentMessage("Couldn't load this creator's content.");
+        });
+    } catch (error) {
         console.error("Profile loading error:", error);
-        showPageMessage("We couldn't find this profile.");
-        return;
+        showPageMessage(
+            "Something went wrong loading your profile. Please refresh and try again."
+        );
     }
-
-    profileData = profile;
-
-    await loadRelationships();
-    renderProfile();
-
-    profileContent.hidden = false;
-    pageMessage.hidden = true;
-
-    await loadContent();
 }
 
 function renderProfile() {
@@ -252,29 +277,31 @@ function renderProfile() {
 }
 
 async function loadRelationships() {
-    const { data: likes, error: likesError } = await supabaseClient
-        .from("content_likes")
-        .select("content_id")
-        .eq("user_id", currentUser.id);
+    const [likesResult, followsResult] = await Promise.all([
+        supabaseClient
+            .from("content_likes")
+            .select("content_id")
+            .eq("user_id", currentUser.id),
 
-    if (likesError) {
-        console.error("Like loading error:", likesError);
+        supabaseClient
+            .from("follows")
+            .select("following_id")
+            .eq("follower_id", currentUser.id)
+    ]);
+
+    if (likesResult.error) {
+        console.error("Like loading error:", likesResult.error);
     } else {
         likedContent = new Set(
-            (likes || []).map(item => item.content_id)
+            (likesResult.data || []).map(item => item.content_id)
         );
     }
 
-    const { data: follows, error: followsError } = await supabaseClient
-        .from("follows")
-        .select("following_id")
-        .eq("follower_id", currentUser.id);
-
-    if (followsError) {
-        console.error("Favorite loading error:", followsError);
+    if (followsResult.error) {
+        console.error("Favorite loading error:", followsResult.error);
     } else {
         favoriteCreators = new Set(
-            (follows || []).map(item => item.following_id)
+            (followsResult.data || []).map(item => item.following_id)
         );
     }
 }

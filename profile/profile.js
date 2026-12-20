@@ -46,8 +46,7 @@ const themeElements = [
     "profileButton",
     "videosButton",
     "postsButton",
-    "imagesButton",
-    "feedButton"
+    "imagesButton"
 ];
 
 let currentUser = null;
@@ -146,8 +145,7 @@ function applyTheme(theme = {}) {
         profileButton: $("profileButton"),
         videosButton: document.querySelector('[data-filter="video"]'),
         postsButton: document.querySelector('[data-filter="post"]'),
-        imagesButton: null,
-        feedButton: document.querySelector('[data-filter="all"]')
+        imagesButton: null
     };
 
     themeElements.forEach(key => {
@@ -159,47 +157,37 @@ function applyTheme(theme = {}) {
         const color = settings.color || "";
         const image = settings.image_url || "";
 
-        const colorProperty = `--theme-${key}-color`;
-        const imageProperty = `--theme-${key}-image`;
+        target.style.backgroundColor =
+            color || "";
 
-        target.style.setProperty(
-            colorProperty,
-            color || "transparent"
-        );
-
-        target.style.setProperty(
-            imageProperty,
-            image ? `url(${JSON.stringify(image)})` : "none"
-        );
+        target.style.backgroundImage = image
+            ? `url(${JSON.stringify(image)})`
+            : "none";
 
         if (key === "pageBackground") {
             target.style.backgroundColor = color || "#080808";
-            target.style.backgroundImage = image
-                ? `url(${JSON.stringify(image)})`
-                : "none";
+            target.style.backgroundSize = "cover";
+            target.style.backgroundPosition = "center";
         }
 
         if (key === "mainDisplay") {
             target.style.backgroundColor = color || "#101010";
-            target.style.backgroundImage = image
-                ? `url(${JSON.stringify(image)})`
-                : "none";
             target.style.backgroundSize = "cover";
             target.style.backgroundPosition = "center";
         }
 
         if (key === "topBar") {
             target.style.backgroundColor = color || "#0d0d0d";
-            target.style.backgroundImage = image
-                ? `url(${JSON.stringify(image)})`
-                : "none";
+            target.style.backgroundSize = "cover";
+            target.style.backgroundPosition = "center";
         }
 
-        if (key !== "pageBackground" && key !== "mainDisplay" && key !== "topBar") {
-            target.style.backgroundColor = color || "";
-            target.style.backgroundImage = image
-                ? `url(${JSON.stringify(image)})`
-                : "none";
+        if (
+            key === "settingsButton" ||
+            key === "profileButton" ||
+            key === "videosButton" ||
+            key === "postsButton"
+        ) {
             target.style.backgroundSize = "cover";
             target.style.backgroundPosition = "center";
         }
@@ -211,6 +199,8 @@ function applyTheme(theme = {}) {
         "--theme-avatar-text-color",
         avatarTextColor
     );
+
+    avatarFallback.style.color = avatarTextColor;
 }
 
 function fillThemeForm() {
@@ -232,8 +222,12 @@ function fillThemeForm() {
         }
     });
 
-    $("avatarTextColorInput").value =
-        theme.avatarTextColor || "#eeeeee";
+    const avatarTextColorInput = $("avatarTextColorInput");
+
+    if (avatarTextColorInput) {
+        avatarTextColorInput.value =
+            theme.avatarTextColor || "#eeeeee";
+    }
 }
 
 function makeProfileLink(userId, text, className) {
@@ -978,7 +972,7 @@ async function saveProfile(event) {
 
             let imageUrl = oldElements[key]?.image_url || "";
 
-            if (imageInput.files[0]) {
+            if (imageInput?.files[0]) {
                 imageUrl = await uploadFile(
                     imageInput.files[0],
                     "profile-assets",
@@ -988,14 +982,16 @@ async function saveProfile(event) {
             }
 
             newElements[key] = {
-                color: colorInput.value,
+                color: colorInput?.value || "#222222",
                 image_url: imageUrl
             };
         }
 
+        const avatarTextColorInput = $("avatarTextColorInput");
+
         const newTheme = {
             elements: newElements,
-            avatarTextColor: $("avatarTextColorInput").value
+            avatarTextColor: avatarTextColorInput?.value || "#eeeeee"
         };
 
         const updates = {

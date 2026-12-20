@@ -1,3 +1,4 @@
+
 const supabaseClient = window.supabaseClient;
 
 const $ = id => document.getElementById(id);
@@ -241,10 +242,12 @@ async function loadProfile() {
         }
 
         await loadContent();
+
     } catch (error) {
         console.error("Profile loading error:", error);
+
         showPageMessage(
-            "Something went wrong loading this profile. Please refresh and try again."
+            `Profile error: ${error.message || JSON.stringify(error)}`
         );
     }
 }
@@ -903,6 +906,7 @@ async function saveProfile(event) {
 
         editProfileForm.reset();
         fillProfileForm();
+
     } catch (error) {
         console.error("Profile save error:", error);
         setStatus(
@@ -984,6 +988,7 @@ async function publishContent(event) {
         setStatus(contentStatus, "Your content has been published!");
 
         await loadContent();
+
     } catch (error) {
         console.error("Content publishing error:", error);
         setStatus(

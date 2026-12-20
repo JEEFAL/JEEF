@@ -9,7 +9,6 @@
 <body>
     <header class="topbar">
         <a href="../home/home.html" class="logo">JEEF.</a>
-
         <div class="topbar-actions">
             <a href="profile.html" class="top-button" aria-label="Profile"></a>
             <a href="../settings/settings.html" class="top-button" aria-label="Settings"></a>
@@ -22,13 +21,11 @@
         <p id="pageStatus" class="page-status">Loading profile...</p>
 
         <section id="profileContent" class="profile-content" hidden>
-            <div class="profile-banner" id="profileBanner">
-                <div class="banner-overlay"></div>
-            </div>
+            <div class="profile-banner" id="profileBanner"></div>
 
             <div class="profile-main">
                 <div class="profile-heading">
-                    <div class="avatar-wrap">
+                    <div class="avatar-wrap" id="avatarWrap">
                         <img id="profileAvatar" class="profile-avatar" alt="Profile picture">
                         <div id="avatarFallback" class="avatar-fallback">?</div>
                     </div>
@@ -40,9 +37,8 @@
                     </div>
 
                     <div id="profileActions" class="profile-actions" hidden>
-                        <button id="editProfileButton" class="main-button">
-                            Edit profile
-                        </button>
+                        <button id="editProfileButton" class="main-button">Edit profile</button>
+                        <button id="manageContentButton" class="main-button">Manage content</button>
                     </div>
                 </div>
 
@@ -51,7 +47,7 @@
                 </div>
 
                 <div class="profile-content-heading">
-                    <h2>What they've posted</h2>
+                    <h2>Posts and videos</h2>
                     <span id="contentCount">0 posts</span>
                 </div>
 
@@ -59,13 +55,13 @@
             </div>
         </section>
 
-        <section id="editPanel" class="edit-panel" hidden>
-            <div class="edit-heading">
+        <section id="editPanel" class="editor-panel" hidden>
+            <div class="panel-heading">
                 <h2>Edit your profile</h2>
-                <button id="closeEditButton" class="close-button">Close</button>
+                <button id="closeEditButton" class="plain-button">Close</button>
             </div>
 
-            <form id="profileForm">
+            <form id="profileForm" class="editor-form">
                 <label for="displayNameInput">Display name</label>
                 <input id="displayNameInput" type="text" maxlength="40" placeholder="What should people call you?">
 
@@ -81,6 +77,9 @@
                 <label for="bannerInput">Banner image</label>
                 <input id="bannerInput" type="file" accept="image/*">
 
+                <label for="backgroundInput">Profile background image</label>
+                <input id="backgroundInput" type="file" accept="image/*">
+
                 <label for="avatarShapeInput">Profile picture shape</label>
                 <select id="avatarShapeInput">
                     <option value="circle">Circle</option>
@@ -89,15 +88,39 @@
                     <option value="octagon">Octagon</option>
                 </select>
 
-                <label for="backgroundInput">Profile background image URL</label>
-                <input id="backgroundInput" type="url" placeholder="Optional image URL">
-
-                <p id="editMessage" class="edit-message"></p>
-
-                <button id="saveProfileButton" class="save-button" type="submit">
-                    Save changes
-                </button>
+                <p id="editMessage" class="form-message"></p>
+                <button id="saveProfileButton" class="main-button" type="submit">Save changes</button>
             </form>
+        </section>
+
+        <section id="managePanel" class="editor-panel" hidden>
+            <div class="panel-heading">
+                <h2>Manage your content</h2>
+                <button id="closeManageButton" class="plain-button">Close</button>
+            </div>
+
+            <form id="contentForm" class="editor-form">
+                <label for="contentTypeInput">What are you sharing?</label>
+                <select id="contentTypeInput">
+                    <option value="post">A post</option>
+                    <option value="video">A video</option>
+                </select>
+
+                <label for="contentTextInput">Write something</label>
+                <textarea id="contentTextInput" maxlength="5000" rows="5" placeholder="What's on your mind?"></textarea>
+
+                <label for="contentMediaInput">Add an image or video</label>
+                <input id="contentMediaInput" type="file" accept="image/*,video/*">
+
+                <p id="contentMessage" class="form-message"></p>
+                <button id="publishButton" class="main-button" type="submit">Share it</button>
+            </form>
+
+            <div class="manage-heading">
+                <h3>Your posts</h3>
+                <p>You can remove anything you've shared.</p>
+            </div>
+            <div id="managePosts" class="manage-posts"></div>
         </section>
     </main>
 

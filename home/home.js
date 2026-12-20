@@ -1,40 +1,28 @@
 const supabaseClient = window.supabaseClient;
 
-const usernameDisplay = document.getElementById("username");
-const logoutButton = document.getElementById("logoutButton");
-const refreshButton = document.getElementById("refreshButton");
-const shopButton = document.getElementById("shopButton");
-const feed = document.getElementById("feed");
-const feedStatus = document.getElementById("feedStatus");
-const navigationButtons = document.querySelectorAll(".nav-button");
+const $ = id => document.getElementById(id);
 
 let currentUser = null;
-let currentUsername = "User";
-let currentFilter = "all";
-let feedItems = [];
+let viewedProfile = null;
+let viewingOwnProfile = false;
+let profilePosts = [];
 
-function shuffleItems(items) {
-    const shuffled = [...items];
+const profileContent = $("profileContent");
+const pageStatus = $("pageStatus");
+const profilePostsContainer = $("profilePosts");
+const managePostsContainer = $("managePosts");
 
-    for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-
-    return shuffled;
+function makeElement(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
 }
 
-function isVideo(item) {
-    const type = String(item.content_type || "").toLowerCase();
-    const url = String(item.media_url || "").toLowerCase().split("?")[0];
+function formatDate(value) {
+    if (!value) return "";
 
-    return type === "video" || /\.(mp4|webm|mov|m4v|ogg)$/i.test(url);
-}
-
-function formatDate(dateValue) {
-    if (!dateValue) return "";
-
-    const date = new Date(dateValue);
+    const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) return "";
 
@@ -45,18 +33,16 @@ function formatDate(dateValue) {
     });
 }
 
-function createElement(tag, className, text) {
-    const element = document.createElement(tag);
+function isVideo(item) {
+    const type = String(item.content_type || "").toLowerCase();
+    const url = String(item.media_url || "").toLowerCase().split("?")[0];
 
-    if (className) element.className = className;
-    if (text !== undefined) element.textContent = text;
-
-    return element;
+    return type === "video" || /\.(mp4|webm|mov|m4v|ogg)$/i.test(url);
 }
 
-async function loadHome() {
+async function loadProfilePage() {
     if (!supabaseClient) {
-        feedStatus.textContent = "Couldn't connect to the website database.";
+        pageStatus.textContent = "Couldn't connect to JEEF.";
         return;
     }
 
@@ -70,445 +56,467 @@ async function loadHome() {
 
     currentUser = sessionData.session.user;
 
-    const { data: profile } = await supabaseClient
+    const requestedUser = new URLSearchParams(location.search).get("user");
+    const profileId = requestedUser || currentUser.id;
+
+    viewingOwnProfile = profileId === currentUser.id;
+
+    const { data, error } = await supabaseClient
         .from("profiles")
-        .select("username")
-        .eq("id", currentUser.id)
+        .select("*")
+        .eq("id", profileId)
         .maybeSingle();
 
-    currentUsername =
-        profile?.username ||
-        currentUser.user_metadata?.username ||
-        "User";
+    if (error) {
+        pageStatus.textContent = "Couldn't load this profile: " + error.message;
+        return;
+    }
 
-    usernameDisplay.textContent = currentUsername;
+    if (!data) {
+        pageStatus.textContent = "Couldn't find that profile.";
+        return;
+    }
 
-    await loadFeed();
+    viewedProfile = data;
+
+    renderProfile(data);
+
+    if (viewingOwnProfile) {
+        $("profileActions").hidden = false;
+    }
+
+    await loadPosts();
+
+    profileContent.hidden = false;
+    pageStatus.hidden = true;
 }
 
-async function loadFeed() {
-    refreshButton.disabled = true;
-    feedStatus.textContent = "Loading posts...";
-    feed.innerHTML = "";
+function renderProfile(profile) {
+    const username = profile.username || "User";
+    const displayName = profile.display_name || username;
 
-    const { data: contentItems, error } = await supabaseClient
+    $("profileName").textContent = displayName;
+    $("profileUsername").textContent = "@" + username;
+    $("profilePronouns").textContent = profile.pronouns || "";
+    $("profileBio").textContent = profile.description || "Nothing here yet.";
+
+    $("profileBanner").style.backgroundImage = profile.banner_url
+        ? `url("${profile.banner_url}")`
+        : "none";
+
+    profileContent.style.backgroundImage = profile.profile_background
+        ? `url("${profile.profile_background}")`
+        : "none";
+
+    const shape = ["circle", "square", "star", "octagon"].includes(profile.avatar_shape)
+        ? profile.avatar_shape
+        : "circle";
+
+    $("avatarWrap").dataset.shape = shape;
+
+    $("avatarFallback").textContent = displayName.charAt(0).toUpperCase() || "?";
+
+    const avatar = $("profileAvatar");
+
+    avatar.onerror = () => {
+        avatar.classList.remove("visible");
+        $("avatarFallback").hidden = false;
+    };
+
+    if (profile.avatar_url) {
+        avatar.src = profile.avatar_url;
+        avatar.classList.add("visible");
+        $("avatarFallback").hidden = true;
+    } else {
+        avatar.removeAttribute("src");
+        avatar.classList.remove("visible");
+        $("avatarFallback").hidden = false;
+    }
+
+    document.title = `JEEF — ${displayName}`;
+}
+
+async function loadPosts() {
+    const { data, error } = await supabaseClient
         .from("content")
         .select("id, user_id, content_type, body, media_url, is_published, created_at")
+        .eq("user_id", viewedProfile.id)
         .eq("is_published", true)
-        .order("created_at", { ascending: false })
-        .limit(300);
+        .order("created_at", { ascending: false });
 
     if (error) {
-        feedStatus.textContent = "Couldn't load the feed: " + error.message;
-        refreshButton.disabled = false;
-        return;
-    }
-
-    if (!contentItems || contentItems.length === 0) {
-        feedItems = [];
-        showEmptyFeed();
-        refreshButton.disabled = false;
-        return;
-    }
-
-    const userIds = [...new Set(contentItems.map(item => item.user_id))];
-    const contentIds = contentItems.map(item => item.id);
-
-    const [profilesResult, likesResult, commentsResult] = await Promise.all([
-        supabaseClient
-            .from("profiles")
-            .select("id, username")
-            .in("id", userIds),
-
-        supabaseClient
-            .from("content_likes")
-            .select("content_id, user_id")
-            .in("content_id", contentIds),
-
-        supabaseClient
-            .from("content_comments")
-            .select("content_id")
-            .in("content_id", contentIds)
-    ]);
-
-    if (profilesResult.error || likesResult.error || commentsResult.error) {
-        feedStatus.textContent =
-            "Some post details couldn't be loaded.";
-    }
-
-    const profiles = profilesResult.data || [];
-    const likes = likesResult.data || [];
-    const comments = commentsResult.data || [];
-
-    const profileMap = new Map(
-        profiles.map(profile => [profile.id, profile.username])
-    );
-
-    const likeCounts = {};
-    const likedByUser = new Set();
-    const commentCounts = {};
-
-    likes.forEach(like => {
-        likeCounts[like.content_id] =
-            (likeCounts[like.content_id] || 0) + 1;
-
-        if (like.user_id === currentUser.id) {
-            likedByUser.add(like.content_id);
-        }
-    });
-
-    comments.forEach(comment => {
-        commentCounts[comment.content_id] =
-            (commentCounts[comment.content_id] || 0) + 1;
-    });
-
-    feedItems = shuffleItems(contentItems).map(item => ({
-        ...item,
-        creator: profileMap.get(item.user_id) || "Someone",
-        likeCount: likeCounts[item.id] || 0,
-        commentCount: commentCounts[item.id] || 0,
-        liked: likedByUser.has(item.id)
-    }));
-
-    renderFeed();
-    refreshButton.disabled = false;
-}
-
-function showEmptyFeed() {
-    feed.innerHTML = "";
-    feedStatus.textContent = "";
-
-    const empty = createElement("div", "empty-feed");
-    const heading = createElement("h2", "", "Nothing here just yet.");
-    const message = createElement(
-        "p",
-        "",
-        "Once people start sharing things, you'll find them here."
-    );
-
-    empty.append(heading, message);
-    feed.appendChild(empty);
-}
-
-function renderFeed() {
-    feed.innerHTML = "";
-
-    const filteredItems = feedItems.filter(item => {
-        if (currentFilter === "all") return true;
-        if (currentFilter === "video") return isVideo(item);
-        if (currentFilter === "post") return !isVideo(item);
-        return true;
-    });
-
-    if (filteredItems.length === 0) {
-        feedStatus.textContent = "";
-
-        const empty = createElement("div", "empty-feed");
-        const heading = createElement("h2", "", "Nothing here yet.");
-        const message = createElement(
-            "p",
-            "",
-            "There's nothing in this section at the moment."
-        );
-
-        empty.append(heading, message);
-        feed.appendChild(empty);
-        return;
-    }
-
-    feedStatus.textContent = "";
-
-    filteredItems.forEach(item => {
-        feed.appendChild(createContentCard(item));
-    });
-}
-
-function createContentCard(item) {
-    const card = createElement("article", "content-card");
-
-    const header = createElement("div", "content-header");
-    const avatar = createElement(
-        "div",
-        "creator-avatar",
-        item.creator.charAt(0).toUpperCase()
-    );
-
-    const creatorInfo = createElement("div", "creator-info");
-    const creatorLink = createElement("a", "creator-name", item.creator);
-
-    creatorLink.href =
-        "../profile/profile.html?user=" +
-        encodeURIComponent(item.user_id);
-
-    const date = createElement(
-        "span",
-        "content-date",
-        formatDate(item.created_at)
-    );
-
-    creatorInfo.append(creatorLink, date);
-
-    const type = createElement(
-        "span",
-        "content-type",
-        isVideo(item) ? "Video" : "Post"
-    );
-
-    header.append(avatar, creatorInfo, type);
-
-    const body = createElement("div", "content-body");
-
-    if (item.body) {
-        body.appendChild(createElement("p", "content-text", item.body));
-    }
-
-    if (item.media_url) {
-        if (isVideo(item)) {
-            const video = document.createElement("video");
-            video.className = "content-media";
-            video.src = item.media_url;
-            video.controls = true;
-            video.playsInline = true;
-            video.preload = "metadata";
-            body.appendChild(video);
-        } else {
-            const image = document.createElement("img");
-            image.className = "content-media";
-            image.src = item.media_url;
-            image.alt = "Post image";
-            image.loading = "lazy";
-            body.appendChild(image);
-        }
-    }
-
-    const actions = createElement("div", "content-actions");
-
-    const likeButton = createElement(
-        "button",
-        item.liked ? "action-button liked" : "action-button",
-        `Like (${item.likeCount})`
-    );
-
-    likeButton.type = "button";
-
-    likeButton.addEventListener("click", async () => {
-        await toggleLike(item, likeButton);
-    });
-
-    const commentButton = createElement(
-        "button",
-        "action-button",
-        `Comments (${item.commentCount})`
-    );
-
-    commentButton.type = "button";
-
-    actions.append(likeButton, commentButton);
-    card.append(header, body, actions);
-
-    commentButton.addEventListener("click", () => {
-        const existingSection = card.querySelector(".comment-section");
-
-        if (existingSection) {
-            existingSection.remove();
-            return;
-        }
-
-        const section = createCommentSection(item);
-        card.appendChild(section);
-        loadComments(item, section);
-    });
-
-    return card;
-}
-
-async function toggleLike(item, button) {
-    button.disabled = true;
-
-    if (item.liked) {
-        const { error } = await supabaseClient
-            .from("content_likes")
-            .delete()
-            .eq("content_id", item.id)
-            .eq("user_id", currentUser.id);
-
-        if (error) {
-            alert("Couldn't remove your like: " + error.message);
-            button.disabled = false;
-            return;
-        }
-
-        item.liked = false;
-        item.likeCount = Math.max(0, item.likeCount - 1);
-    } else {
-        const { error } = await supabaseClient
-            .from("content_likes")
-            .insert({
-                content_id: item.id,
-                user_id: currentUser.id
-            });
-
-        if (error) {
-            alert("Couldn't like this post: " + error.message);
-            button.disabled = false;
-            return;
-        }
-
-        item.liked = true;
-        item.likeCount += 1;
-    }
-
-    button.textContent = `Like (${item.likeCount})`;
-    button.classList.toggle("liked", item.liked);
-    button.disabled = false;
-}
-
-function createCommentSection(item) {
-    const section = createElement("div", "comment-section");
-
-    const commentsList = createElement("div", "comments-list");
-
-    const form = createElement("form", "comment-form");
-
-    const input = document.createElement("input");
-    input.className = "comment-input";
-    input.type = "text";
-    input.placeholder = "Write something...";
-    input.maxLength = 1000;
-    input.required = true;
-
-    const submit = createElement("button", "comment-submit", "Send");
-    submit.type = "submit";
-
-    const message = createElement("p", "comment-message");
-
-    form.append(input, submit);
-    section.append(commentsList, form, message);
-
-    form.addEventListener("submit", async event => {
-        event.preventDefault();
-
-        const body = input.value.trim();
-
-        if (!body) return;
-
-        submit.disabled = true;
-        message.textContent = "Sending...";
-
-        const { error } = await supabaseClient
-            .from("content_comments")
-            .insert({
-                content_id: item.id,
-                user_id: currentUser.id,
-                body
-            });
-
-        if (error) {
-            message.textContent = "Couldn't send that: " + error.message;
-            submit.disabled = false;
-            return;
-        }
-
-        input.value = "";
-        message.textContent = "";
-        item.commentCount += 1;
-
-        const commentButton = section
-            .closest(".content-card")
-            .querySelector(".content-actions button:nth-child(2)");
-
-        commentButton.textContent = `Comments (${item.commentCount})`;
-
-        await loadComments(item, section);
-
-        submit.disabled = false;
-    });
-
-    return section;
-}
-
-async function loadComments(item, section) {
-    const list = section.querySelector(".comments-list");
-
-    list.innerHTML = "";
-    list.appendChild(
-        createElement("div", "comment-message", "Loading comments...")
-    );
-
-    const { data: comments, error } = await supabaseClient
-        .from("content_comments")
-        .select("id, user_id, body, created_at")
-        .eq("content_id", item.id)
-        .order("created_at", { ascending: true });
-
-    list.innerHTML = "";
-
-    if (error) {
-        list.textContent = "Couldn't load the comments.";
-        return;
-    }
-
-    if (!comments || comments.length === 0) {
-        list.appendChild(
-            createElement("div", "comment-message", "No one's commented yet.")
+        profilePostsContainer.innerHTML = "";
+        profilePostsContainer.appendChild(
+            makeElement("div", "no-posts", "Couldn't load posts: " + error.message)
         );
         return;
     }
 
-    const userIds = [...new Set(comments.map(comment => comment.user_id))];
+    profilePosts = data || [];
 
-    const { data: profiles } = await supabaseClient
-        .from("profiles")
-        .select("id, username")
-        .in("id", userIds);
+    $("contentCount").textContent =
+        `${profilePosts.length} ${profilePosts.length === 1 ? "post" : "posts"}`;
 
-    const profileMap = new Map(
-        (profiles || []).map(profile => [profile.id, profile.username])
-    );
+    renderPosts();
+    renderManagePosts();
+}
 
-    comments.forEach(comment => {
-        const commentElement = createElement("div", "comment-item");
+function renderPosts() {
+    profilePostsContainer.innerHTML = "";
 
-        const author = createElement(
-            "span",
-            "comment-author",
-            profileMap.get(comment.user_id) || "Someone"
+    if (profilePosts.length === 0) {
+        profilePostsContainer.appendChild(
+            makeElement(
+                "div",
+                "no-posts",
+                viewingOwnProfile
+                    ? "You haven't shared anything yet."
+                    : "They haven't shared anything yet."
+            )
+        );
+        return;
+    }
+
+    profilePosts.forEach(post => {
+        const card = makeElement("article", "profile-post");
+
+        if (post.body) {
+            card.appendChild(
+                makeElement("div", "profile-post-body", post.body)
+            );
+        }
+
+        if (post.media_url) {
+            if (isVideo(post)) {
+                const media = document.createElement("video");
+                media.className = "profile-post-media";
+                media.src = post.media_url;
+                media.controls = true;
+                media.playsInline = true;
+                media.preload = "metadata";
+                card.appendChild(media);
+            } else {
+                const media = document.createElement("img");
+                media.className = "profile-post-media";
+                media.src = post.media_url;
+                media.alt = "Post image";
+                media.loading = "lazy";
+                card.appendChild(media);
+            }
+        }
+
+        card.appendChild(
+            makeElement("div", "profile-post-footer", formatDate(post.created_at))
         );
 
-        const body = createElement("span", "", comment.body);
-
-        commentElement.append(author, body);
-        list.appendChild(commentElement);
+        profilePostsContainer.appendChild(card);
     });
 }
 
-navigationButtons.forEach(button => {
-    button.addEventListener("click", () => {
-        navigationButtons.forEach(navButton => {
-            navButton.classList.remove("active");
+function renderManagePosts() {
+    managePostsContainer.innerHTML = "";
+
+    if (!profilePosts.length) {
+        managePostsContainer.appendChild(
+            makeElement("div", "no-posts", "Your posts will show up here.")
+        );
+        return;
+    }
+
+    profilePosts.forEach(post => {
+        const item = makeElement("div", "manage-post");
+        const info = makeElement("div", "manage-post-info");
+
+        info.appendChild(
+            makeElement(
+                "strong",
+                "",
+                isVideo(post) ? "Video" : "Post"
+            )
+        );
+
+        info.appendChild(
+            makeElement(
+                "span",
+                "",
+                (post.body || "No text") + " · " + formatDate(post.created_at)
+            )
+        );
+
+        const deleteButton = makeElement("button", "delete-button", "Delete");
+        deleteButton.type = "button";
+
+        deleteButton.addEventListener("click", () => deletePost(post, deleteButton));
+
+        item.append(info, deleteButton);
+        managePostsContainer.appendChild(item);
+    });
+}
+
+async function uploadFile(bucket, file, folder) {
+    if (!file) return null;
+
+    const safeName = file.name
+        .toLowerCase()
+        .replace(/[^a-z0-9._-]/g, "-");
+
+    const path = `${currentUser.id}/${folder}-${crypto.randomUUID()}-${safeName}`;
+
+    const { error } = await supabaseClient.storage
+        .from(bucket)
+        .upload(path, file, {
+            contentType: file.type,
+            upsert: false
         });
 
-        button.classList.add("active");
-        currentFilter = button.dataset.filter;
-        renderFeed();
-    });
+    if (error) throw error;
+
+    const { data } = supabaseClient.storage
+        .from(bucket)
+        .getPublicUrl(path);
+
+    return data.publicUrl;
+}
+
+function validateImage(file) {
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+        throw new Error("Please choose an image file.");
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+        throw new Error("Images must be 10 MB or smaller.");
+    }
+}
+
+function validateContentFile(file, type) {
+    if (!file) return;
+
+    if (type === "video") {
+        if (!file.type.startsWith("video/")) {
+            throw new Error("Please choose a video file.");
+        }
+
+        if (file.size > 100 * 1024 * 1024) {
+            throw new Error("Videos must be 100 MB or smaller.");
+        }
+    } else {
+        if (!file.type.startsWith("image/")) {
+            throw new Error("Please choose an image for your post.");
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+            throw new Error("Images must be 10 MB or smaller.");
+        }
+    }
+}
+
+$("profileForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!viewingOwnProfile || !viewedProfile) return;
+
+    const button = $("saveProfileButton");
+    button.disabled = true;
+    button.textContent = "Saving...";
+    $("editMessage").textContent = "";
+
+    try {
+        const avatarFile = $("avatarInput").files[0];
+        const bannerFile = $("bannerInput").files[0];
+        const backgroundFile = $("backgroundInput").files[0];
+
+        validateImage(avatarFile);
+        validateImage(bannerFile);
+        validateImage(backgroundFile);
+
+        let avatarUrl = viewedProfile.avatar_url || null;
+        let bannerUrl = viewedProfile.banner_url || null;
+        let backgroundUrl = viewedProfile.profile_background || null;
+
+        if (avatarFile) {
+            avatarUrl = await uploadFile("profile-assets", avatarFile, "avatar");
+        }
+
+        if (bannerFile) {
+            bannerUrl = await uploadFile("profile-assets", bannerFile, "banner");
+        }
+
+        if (backgroundFile) {
+            backgroundUrl = await uploadFile("profile-assets", backgroundFile, "background");
+        }
+
+        const updates = {
+            display_name: $("displayNameInput").value.trim(),
+            pronouns: $("pronounsInput").value.trim(),
+            description: $("bioInput").value.trim(),
+            avatar_url: avatarUrl,
+            banner_url: bannerUrl,
+            profile_background: backgroundUrl,
+            avatar_shape: $("avatarShapeInput").value,
+            updated_at: new Date().toISOString()
+        };
+
+        const { data, error } = await supabaseClient
+            .from("profiles")
+            .update(updates)
+            .eq("id", currentUser.id)
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        viewedProfile = data;
+        renderProfile(data);
+
+        $("avatarInput").value = "";
+        $("bannerInput").value = "";
+        $("backgroundInput").value = "";
+
+        $("editPanel").hidden = true;
+        $("editMessage").textContent = "Your profile has been saved.";
+    } catch (error) {
+        $("editMessage").textContent = "Couldn't save: " + error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "Save changes";
+    }
 });
 
-refreshButton.addEventListener("click", loadFeed);
+$("contentForm").addEventListener("submit", async event => {
+    event.preventDefault();
 
-shopButton.addEventListener("click", () => {
-    alert("The shop isn't ready yet.");
+    if (!viewingOwnProfile) return;
+
+    const button = $("publishButton");
+    const message = $("contentMessage");
+    const type = $("contentTypeInput").value;
+    const body = $("contentTextInput").value.trim();
+    const file = $("contentMediaInput").files[0];
+
+    if (!body && !file) {
+        message.textContent = "Add some text or choose a file first.";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Sharing...";
+    message.textContent = "";
+
+    try {
+        validateContentFile(file, type);
+
+        let mediaUrl = null;
+
+        if (file) {
+            mediaUrl = await uploadFile("content-media", file, type);
+        }
+
+        const { error } = await supabaseClient
+            .from("content")
+            .insert({
+                user_id: currentUser.id,
+                content_type: type,
+                body: body || null,
+                media_url: mediaUrl,
+                is_published: true
+            });
+
+        if (error) throw error;
+
+        $("contentTextInput").value = "";
+        $("contentMediaInput").value = "";
+        message.textContent = "Shared!";
+
+        await loadPosts();
+    } catch (error) {
+        message.textContent = "Couldn't share that: " + error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "Share it";
+    }
 });
 
-logoutButton.addEventListener("click", async () => {
-    logoutButton.disabled = true;
-    logoutButton.textContent = "Logging out...";
+async function deletePost(post, button) {
+    if (!confirm("Delete this post? This can't be undone.")) return;
+
+    button.disabled = true;
+    button.textContent = "Deleting...";
+
+    const { error } = await supabaseClient
+        .from("content")
+        .delete()
+        .eq("id", post.id)
+        .eq("user_id", currentUser.id);
+
+    if (error) {
+        alert("Couldn't delete that post: " + error.message);
+        button.disabled = false;
+        button.textContent = "Delete";
+        return;
+    }
+
+    if (post.media_url) {
+        const buckets = ["content-media"];
+        for (const bucket of buckets) {
+            const marker = `/storage/v1/object/public/${bucket}/`;
+
+            if (post.media_url.includes(marker)) {
+                const path = decodeURIComponent(post.media_url.split(marker)[1]);
+
+                await supabaseClient.storage.from(bucket).remove([path]);
+            }
+        }
+    }
+
+    await loadPosts();
+}
+
+function openPanel(panelToOpen) {
+    $("editPanel").hidden = panelToOpen !== "edit";
+    $("managePanel").hidden = panelToOpen !== "manage";
+
+    panelToOpen === "edit"
+        ? $("editPanel").scrollIntoView({ behavior: "smooth" })
+        : $("managePanel").scrollIntoView({ behavior: "smooth" });
+}
+
+$("editProfileButton").addEventListener("click", () => {
+    $("displayNameInput").value = viewedProfile.display_name || "";
+    $("pronounsInput").value = viewedProfile.pronouns || "";
+    $("bioInput").value = viewedProfile.description || "";
+    $("avatarShapeInput").value = viewedProfile.avatar_shape || "circle";
+
+    $("editMessage").textContent = "";
+    openPanel("edit");
+});
+
+$("manageContentButton").addEventListener("click", () => {
+    openPanel("manage");
+});
+
+$("closeEditButton").addEventListener("click", () => {
+    $("editPanel").hidden = true;
+});
+
+$("closeManageButton").addEventListener("click", () => {
+    $("managePanel").hidden = true;
+});
+
+$("contentTypeInput").addEventListener("change", () => {
+    const type = $("contentTypeInput").value;
+    $("contentMediaInput").accept =
+        type === "video" ? "video/*" : "image/*";
+});
+
+$("logoutButton").addEventListener("click", async () => {
+    $("logoutButton").disabled = true;
 
     const { error } = await supabaseClient.auth.signOut();
 
     if (error) {
-        logoutButton.disabled = false;
-        logoutButton.textContent = "Log out";
+        $("logoutButton").disabled = false;
         alert(error.message);
         return;
     }
@@ -516,4 +524,8 @@ logoutButton.addEventListener("click", async () => {
     window.location.replace("../index.html");
 });
 
-loadHome();
+$("shopButton").addEventListener("click", () => {
+    alert("The shop isn't ready yet.");
+});
+
+loadProfilePage();

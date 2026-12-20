@@ -1,37 +1,38 @@
 
 const supabaseClient = window.supabaseClient;
 
-const pageMessage = document.getElementById("pageMessage");
-const profileContent = document.getElementById("profileContent");
-const profileBanner = document.getElementById("profileBanner");
-const profileAvatar = document.getElementById("profileAvatar");
-const avatarFallback = document.getElementById("avatarFallback");
+const $ = id => document.getElementById(id);
 
-const displayName = document.getElementById("displayName");
-const profileUsername = document.getElementById("profileUsername");
-const profilePronouns = document.getElementById("profilePronouns");
-const profileDescription = document.getElementById("profileDescription");
+const pageMessage = $("pageMessage");
+const profileContent = $("profileContent");
+const profileBanner = $("profileBanner");
+const profileAvatar = $("profileAvatar");
+const avatarFallback = $("avatarFallback");
 
-const ownerActions = document.getElementById("ownerActions");
-const visitorActions = document.getElementById("visitorActions");
-const favoriteButton = document.getElementById("favoriteButton");
+const displayName = $("displayName");
+const profileUsername = $("profileUsername");
+const profilePronouns = $("profilePronouns");
+const profileDescription = $("profileDescription");
 
-const editProfilePanel = document.getElementById("editProfilePanel");
-const manageContentPanel = document.getElementById("manageContentPanel");
+const ownerActions = $("ownerActions");
+const visitorActions = $("visitorActions");
+const favoriteButton = $("favoriteButton");
 
-const editProfileForm = document.getElementById("editProfileForm");
-const contentForm = document.getElementById("contentForm");
+const editProfilePanel = $("editProfilePanel");
+const manageContentPanel = $("manageContentPanel");
+const editProfileForm = $("editProfileForm");
+const contentForm = $("contentForm");
 
-const profilePosts = document.getElementById("profilePosts");
-const manageContentList = document.getElementById("manageContentList");
+const profilePosts = $("profilePosts");
+const manageContentList = $("manageContentList");
+const editProfileStatus = $("editProfileStatus");
+const contentStatus = $("contentStatus");
 
-const editProfileStatus = document.getElementById("editProfileStatus");
-const contentStatus = document.getElementById("contentStatus");
-
-const avatarInput = document.getElementById("avatarInput");
-const bannerInput = document.getElementById("bannerInput");
-const backgroundInput = document.getElementById("backgroundInput");
-const contentFileInput = document.getElementById("contentFileInput");
+const avatarInput = $("avatarInput");
+const bannerInput = $("bannerInput");
+const backgroundInput = $("backgroundInput");
+const buttonImageInput = $("buttonImageInput");
+const contentFileInput = $("contentFileInput");
 
 const profileFilters = document.querySelectorAll(".profile-filter");
 
@@ -47,19 +48,40 @@ let likedContent = new Set();
 let favoriteCreators = new Set();
 let currentFilter = "all";
 let openCommentSections = new Set();
+let cosmeticItems = [];
+
+const defaultTheme = {
+    backgroundColor: "#080808",
+    surfaceColor: "#101010",
+    textColor: "#f5f5f5",
+    mutedColor: "#999999",
+    accentColor: "#ffffff"
+};
+
+const defaultButtons = {
+    buttonColor: "#eeeeee",
+    buttonTextColor: "#080808",
+    buttonBorderColor: "#eeeeee",
+    buttonImageUrl: ""
+};
 
 function showPageMessage(message) {
     pageMessage.hidden = false;
     pageMessage.textContent = message;
 }
 
+function showContentMessage(message) {
+    profilePosts.replaceChildren();
+    const element = document.createElement("p");
+    element.className = "page-message";
+    element.textContent = message;
+    profilePosts.appendChild(element);
+}
+
 function formatDate(value) {
     if (!value) return "";
-
     const date = new Date(value);
-
     if (Number.isNaN(date.getTime())) return "";
-
     return date.toLocaleDateString(undefined, {
         month: "short",
         day: "numeric",
@@ -71,23 +93,88 @@ function setStatus(element, message) {
     element.textContent = message;
 }
 
-function setAvatarShape(shape) {
-    const validShapes = ["circle", "square", "star", "octagon"];
-    const selected = validShapes.includes(shape) ? shape : "circle";
-
-    profileAvatar.className = `avatar avatar-${selected}`;
-    avatarFallback.className = `avatar-fallback avatar-${selected}`;
+function validColor(value, fallback) {
+    return typeof value === "string" &&
+        /^#[0-9a-fA-F]{6}$/.test(value)
+        ? value
+        : fallback;
 }
 
-function setProfileBackground(url) {
-    if (url) {
-        profileContent.style.backgroundImage = `linear-gradient(rgba(8,8,8,.84), rgba(8,8,8,.94)), url("${url}")`;
+function getTheme() {
+    return {
+        ...defaultTheme,
+        ...(profileData?.profile_theme || {})
+    };
+}
+
+function getButtons() {
+    return {
+        ...defaultButtons,
+        ...(profileData?.profile_buttons || {})
+    };
+}
+
+function applyProfileAppearance() {
+    const theme = getTheme();
+    const buttons = getButtons();
+    const root = document.documentElement;
+
+    root.style.setProperty(
+        "--profile-background",
+        validColor(theme.backgroundColor, defaultTheme.backgroundColor)
+    );
+    root.style.setProperty(
+        "--profile-surface",
+        validColor(theme.surfaceColor, defaultTheme.surfaceColor)
+    );
+    root.style.setProperty(
+        "--profile-text",
+        validColor(theme.textColor, defaultTheme.textColor)
+    );
+    root.style.setProperty(
+        "--profile-muted",
+        validColor(theme.mutedColor, defaultTheme.mutedColor)
+    );
+    root.style.setProperty(
+        "--profile-accent",
+        validColor(theme.accentColor, defaultTheme.accentColor)
+    );
+    root.style.setProperty(
+        "--profile-button",
+        validColor(buttons.buttonColor, defaultButtons.buttonColor)
+    );
+    root.style.setProperty(
+        "--profile-button-text",
+        validColor(buttons.buttonTextColor, defaultButtons.buttonTextColor)
+    );
+    root.style.setProperty(
+        "--profile-button-border",
+        validColor(buttons.buttonBorderColor, defaultButtons.buttonBorderColor)
+    );
+
+    const image = buttons.buttonImageUrl;
+    root.style.setProperty(
+        "--profile-button-image",
+        image ? `url("${image}")` : "none"
+    );
+
+    if (profileData.profile_background) {
+        profileContent.style.backgroundImage =
+            `linear-gradient(rgba(0,0,0,.30), rgba(0,0,0,.30)), url("${profileData.profile_background}")`;
         profileContent.style.backgroundSize = "cover";
         profileContent.style.backgroundPosition = "center";
         profileContent.style.backgroundAttachment = "fixed";
     } else {
         profileContent.style.backgroundImage = "none";
     }
+}
+
+function setAvatarShape(shape) {
+    const validShapes = ["circle", "square", "star", "octagon"];
+    const selected = validShapes.includes(shape) ? shape : "circle";
+
+    profileAvatar.className = `avatar avatar-${selected}`;
+    avatarFallback.className = `avatar-fallback avatar-${selected}`;
 }
 
 function makeProfileLink(userId, text, className) {
@@ -111,7 +198,8 @@ async function uploadFile(file, bucket, folder, maximumSize) {
         ? file.name.split(".").pop().toLowerCase()
         : "file";
 
-    const path = `${currentUser.id}/${folder}/${crypto.randomUUID()}.${extension}`;
+    const path =
+        `${currentUser.id}/${folder}/${crypto.randomUUID()}.${extension}`;
 
     const { error } = await supabaseClient.storage
         .from(bucket)
@@ -139,7 +227,9 @@ function getStoragePath(publicUrl, bucket) {
 
         if (index === -1) return null;
 
-        return decodeURIComponent(url.pathname.slice(index + marker.length));
+        return decodeURIComponent(
+            url.pathname.slice(index + marker.length)
+        );
     } catch {
         return null;
     }
@@ -147,16 +237,13 @@ function getStoragePath(publicUrl, bucket) {
 
 async function removeStorageFile(publicUrl, bucket) {
     const path = getStoragePath(publicUrl, bucket);
-
     if (!path) return;
 
     const { error } = await supabaseClient.storage
         .from(bucket)
         .remove([path]);
 
-    if (error) {
-        console.error("Storage cleanup failed:", error);
-    }
+    if (error) console.error("Storage cleanup failed:", error);
 }
 
 async function loadProfile() {
@@ -196,27 +283,16 @@ async function loadProfile() {
         profileData = profile;
 
         renderProfile();
-
         profileContent.hidden = false;
         pageMessage.hidden = true;
 
-        loadRelationships()
-            .then(() => {
-                if (!isOwner) {
-                    const isFavorite = favoriteCreators.has(profileId);
-                    favoriteButton.textContent =
-                        isFavorite ? "Favorited" : "Favorite";
-                    favoriteButton.classList.toggle("selected", isFavorite);
-                }
-            })
-            .catch(error => {
-                console.error("Relationship loading error:", error);
-            });
+        await Promise.allSettled([
+            loadRelationships(),
+            loadContent(),
+            loadCosmetics()
+        ]);
 
-        loadContent().catch(error => {
-            console.error("Profile content loading error:", error);
-            showContentMessage("Couldn't load this creator's content.");
-        });
+        updateFavoriteButton();
     } catch (error) {
         console.error("Profile loading error:", error);
         showPageMessage(
@@ -264,16 +340,12 @@ function renderProfile() {
         profileBanner.querySelector(".banner-fallback").hidden = false;
     }
 
-    setProfileBackground(profileData.profile_background);
+    applyProfileAppearance();
 
     ownerActions.hidden = !isOwner;
     visitorActions.hidden = isOwner;
 
-    if (!isOwner) {
-        const isFavorite = favoriteCreators.has(profileId);
-        favoriteButton.textContent = isFavorite ? "Favorited" : "Favorite";
-        favoriteButton.classList.toggle("selected", isFavorite);
-    }
+    $("cosmeticsSection").hidden = false;
 }
 
 async function loadRelationships() {
@@ -306,47 +378,47 @@ async function loadRelationships() {
     }
 }
 
-async function toggleFavorite() {
+function updateFavoriteButton() {
     if (isOwner) return;
-
-    favoriteButton.disabled = true;
-
-    if (favoriteCreators.has(profileId)) {
-        const { error } = await supabaseClient
-            .from("follows")
-            .delete()
-            .eq("follower_id", currentUser.id)
-            .eq("following_id", profileId);
-
-        if (error) {
-            console.error("Unfavorite error:", error);
-            setStatus(editProfileStatus, "Couldn't update favorites.");
-            favoriteButton.disabled = false;
-            return;
-        }
-
-        favoriteCreators.delete(profileId);
-    } else {
-        const { error } = await supabaseClient
-            .from("follows")
-            .insert({
-                follower_id: currentUser.id,
-                following_id: profileId
-            });
-
-        if (error) {
-            console.error("Favorite error:", error);
-            window.alert("Couldn't favorite this creator. Please try again.");
-            favoriteButton.disabled = false;
-            return;
-        }
-
-        favoriteCreators.add(profileId);
-    }
 
     const selected = favoriteCreators.has(profileId);
     favoriteButton.textContent = selected ? "Favorited" : "Favorite";
     favoriteButton.classList.toggle("selected", selected);
+}
+
+async function toggleFavorite() {
+    if (isOwner || favoriteButton.disabled) return;
+
+    favoriteButton.disabled = true;
+
+    try {
+        if (favoriteCreators.has(profileId)) {
+            const { error } = await supabaseClient
+                .from("follows")
+                .delete()
+                .eq("follower_id", currentUser.id)
+                .eq("following_id", profileId);
+
+            if (error) throw error;
+            favoriteCreators.delete(profileId);
+        } else {
+            const { error } = await supabaseClient
+                .from("follows")
+                .insert({
+                    follower_id: currentUser.id,
+                    following_id: profileId
+                });
+
+            if (error) throw error;
+            favoriteCreators.add(profileId);
+        }
+
+        updateFavoriteButton();
+    } catch (error) {
+        console.error("Favorite update error:", error);
+        window.alert("Couldn't update your favorites. Please try again.");
+    }
+
     favoriteButton.disabled = false;
 }
 
@@ -369,39 +441,39 @@ async function loadContent() {
     const items = data || [];
     const contentIds = items.map(item => item.id);
 
-    const { data: likes, error: likesError } = contentIds.length
-        ? await supabaseClient
-            .from("content_likes")
-            .select("content_id, user_id")
-            .in("content_id", contentIds)
-        : { data: [], error: null };
+    const [likesResult, commentsResult] = contentIds.length
+        ? await Promise.all([
+            supabaseClient
+                .from("content_likes")
+                .select("content_id, user_id")
+                .in("content_id", contentIds),
 
-    if (likesError) {
-        console.error("Profile likes error:", likesError);
+            supabaseClient
+                .from("content_comments")
+                .select("content_id")
+                .in("content_id", contentIds)
+        ])
+        : [{ data: [], error: null }, { data: [], error: null }];
+
+    if (likesResult.error) {
+        console.error("Profile likes error:", likesResult.error);
     }
 
-    const { data: comments, error: commentsError } = contentIds.length
-        ? await supabaseClient
-            .from("content_comments")
-            .select("content_id")
-            .in("content_id", contentIds)
-        : { data: [], error: null };
-
-    if (commentsError) {
-        console.error("Profile comment count error:", commentsError);
+    if (commentsResult.error) {
+        console.error("Profile comment count error:", commentsResult.error);
     }
 
     const likeCounts = new Map();
     const commentCounts = new Map();
 
-    (likes || []).forEach(like => {
+    (likesResult.data || []).forEach(like => {
         likeCounts.set(
             like.content_id,
             (likeCounts.get(like.content_id) || 0) + 1
         );
     });
 
-    (comments || []).forEach(comment => {
+    (commentsResult.data || []).forEach(comment => {
         commentCounts.set(
             comment.content_id,
             (commentCounts.get(comment.content_id) || 0) + 1
@@ -416,19 +488,7 @@ async function loadContent() {
 
     renderContent();
 
-    if (isOwner) {
-        renderManageList();
-    }
-}
-
-function showContentMessage(message) {
-    profilePosts.replaceChildren();
-
-    const element = document.createElement("p");
-    element.className = "page-message";
-    element.textContent = message;
-
-    profilePosts.appendChild(element);
+    if (isOwner) renderManageList();
 }
 
 function renderContent() {
@@ -436,7 +496,9 @@ function renderContent() {
 
     const filtered = currentFilter === "all"
         ? contentItems
-        : contentItems.filter(item => item.content_type === currentFilter);
+        : contentItems.filter(
+            item => item.content_type === currentFilter
+        );
 
     if (filtered.length === 0) {
         showContentMessage("Nothing has been posted here yet.");
@@ -499,7 +561,9 @@ function createPostCard(item) {
     likeButton.textContent =
         `${likedContent.has(item.id) ? "Liked" : "Like"} · ${item.likeCount}`;
 
-    likeButton.addEventListener("click", () => toggleLike(item, likeButton));
+    likeButton.addEventListener("click", () => {
+        toggleLike(item, likeButton);
+    });
 
     const commentButton = document.createElement("button");
     commentButton.className = "post-action-button";
@@ -528,46 +592,42 @@ function createPostCard(item) {
 }
 
 async function toggleLike(item, button) {
+    if (button.disabled) return;
     button.disabled = true;
 
-    if (likedContent.has(item.id)) {
-        const { error } = await supabaseClient
-            .from("content_likes")
-            .delete()
-            .eq("content_id", item.id)
-            .eq("user_id", currentUser.id);
+    try {
+        if (likedContent.has(item.id)) {
+            const { error } = await supabaseClient
+                .from("content_likes")
+                .delete()
+                .eq("content_id", item.id)
+                .eq("user_id", currentUser.id);
 
-        if (error) {
-            console.error("Unlike error:", error);
-            window.alert("Couldn't remove your like.");
-            button.disabled = false;
-            return;
+            if (error) throw error;
+
+            likedContent.delete(item.id);
+            item.likeCount = Math.max(0, item.likeCount - 1);
+        } else {
+            const { error } = await supabaseClient
+                .from("content_likes")
+                .insert({
+                    content_id: item.id,
+                    user_id: currentUser.id
+                });
+
+            if (error) throw error;
+
+            likedContent.add(item.id);
+            item.likeCount += 1;
         }
 
-        likedContent.delete(item.id);
-        item.likeCount = Math.max(0, item.likeCount - 1);
-    } else {
-        const { error } = await supabaseClient
-            .from("content_likes")
-            .insert({
-                content_id: item.id,
-                user_id: currentUser.id
-            });
-
-        if (error) {
-            console.error("Like error:", error);
-            window.alert("Couldn't like this content.");
-            button.disabled = false;
-            return;
-        }
-
-        likedContent.add(item.id);
-        item.likeCount += 1;
+        button.classList.toggle("selected", likedContent.has(item.id));
+        button.textContent =
+            `${likedContent.has(item.id) ? "Liked" : "Like"} · ${item.likeCount}`;
+    } catch (error) {
+        console.error("Like update error:", error);
+        window.alert("Couldn't update your like. Please try again.");
     }
-
-    button.classList.toggle("selected", likedContent.has(item.id));
-    button.textContent =
-        `${likedContent.has(item.id) ? "Liked" : "Like"} · ${item.likeCount}`;
 
     button.disabled = false;
 }
@@ -593,7 +653,7 @@ async function loadComments(item, section, commentButton) {
 
     let profilesById = {};
 
-    if (userIds.length > 0) {
+    if (userIds.length) {
         const { data: profiles } = await supabaseClient
             .from("profiles")
             .select("id, username, display_name")
@@ -684,7 +744,6 @@ async function loadComments(item, section, commentButton) {
         event.preventDefault();
 
         const body = input.value.trim();
-
         if (!body) return;
 
         submit.disabled = true;
@@ -707,7 +766,6 @@ async function loadComments(item, section, commentButton) {
 
         item.commentCount += 1;
         commentButton.textContent = `Comments · ${item.commentCount}`;
-
         await loadComments(item, section, commentButton);
     });
 
@@ -731,14 +789,13 @@ async function deleteComment(comment, item, section, commentButton) {
 
     item.commentCount = Math.max(0, item.commentCount - 1);
     commentButton.textContent = `Comments · ${item.commentCount}`;
-
     await loadComments(item, section, commentButton);
 }
 
 function renderManageList() {
     manageContentList.replaceChildren();
 
-    if (contentItems.length === 0) {
+    if (!contentItems.length) {
         const message = document.createElement("p");
         message.className = "page-message";
         message.textContent = "You haven't published anything yet.";
@@ -751,12 +808,12 @@ function renderManageList() {
         row.className = "manage-item";
 
         const label = document.createElement("span");
-        label.textContent = `${item.content_type === "video" ? "Video" : "Post"} · ${formatDate(item.created_at)}`;
+        label.textContent =
+            `${item.content_type === "video" ? "Video" : "Post"} · ${formatDate(item.created_at)}`;
 
         const deleteButton = document.createElement("button");
         deleteButton.className = "delete-content-button";
         deleteButton.textContent = "Delete";
-
         deleteButton.addEventListener("click", () => deleteContent(item));
 
         row.append(label, deleteButton);
@@ -786,59 +843,110 @@ async function deleteContent(item) {
     await loadContent();
 }
 
+function fillProfileForm() {
+    $("displayNameInput").value = profileData.display_name || "";
+    $("pronounsInput").value = profileData.pronouns || "";
+    $("descriptionInput").value = profileData.description || "";
+    $("avatarShapeInput").value = profileData.avatar_shape || "circle";
+
+    const theme = getTheme();
+    const buttons = getButtons();
+
+    $("backgroundColorInput").value =
+        validColor(theme.backgroundColor, defaultTheme.backgroundColor);
+    $("surfaceColorInput").value =
+        validColor(theme.surfaceColor, defaultTheme.surfaceColor);
+    $("textColorInput").value =
+        validColor(theme.textColor, defaultTheme.textColor);
+    $("mutedColorInput").value =
+        validColor(theme.mutedColor, defaultTheme.mutedColor);
+    $("accentColorInput").value =
+        validColor(theme.accentColor, defaultTheme.accentColor);
+
+    $("buttonColorInput").value =
+        validColor(buttons.buttonColor, defaultButtons.buttonColor);
+    $("buttonTextColorInput").value =
+        validColor(buttons.buttonTextColor, defaultButtons.buttonTextColor);
+    $("buttonBorderColorInput").value =
+        validColor(buttons.buttonBorderColor, defaultButtons.buttonBorderColor);
+}
+
 async function saveProfile(event) {
     event.preventDefault();
 
-    const submitButton = editProfileForm.querySelector('button[type="submit"]');
+    const submitButton =
+        editProfileForm.querySelector('button[type="submit"]');
+
     submitButton.disabled = true;
     setStatus(editProfileStatus, "Saving profile...");
 
     let avatarUrl = profileData.avatar_url;
     let bannerUrl = profileData.banner_url;
     let backgroundUrl = profileData.profile_background;
+    let buttonImageUrl = getButtons().buttonImageUrl || "";
 
     try {
         if (avatarInput.files[0]) {
-            const uploaded = await uploadFile(
+            avatarUrl = await uploadFile(
                 avatarInput.files[0],
                 "profile-assets",
                 "avatars",
                 10 * 1024 * 1024
             );
-
-            avatarUrl = uploaded;
         }
 
         if (bannerInput.files[0]) {
-            const uploaded = await uploadFile(
+            bannerUrl = await uploadFile(
                 bannerInput.files[0],
                 "profile-assets",
                 "banners",
                 10 * 1024 * 1024
             );
-
-            bannerUrl = uploaded;
         }
 
         if (backgroundInput.files[0]) {
-            const uploaded = await uploadFile(
+            backgroundUrl = await uploadFile(
                 backgroundInput.files[0],
                 "profile-assets",
                 "backgrounds",
                 10 * 1024 * 1024
             );
-
-            backgroundUrl = uploaded;
         }
 
+        if (buttonImageInput.files[0]) {
+            buttonImageUrl = await uploadFile(
+                buttonImageInput.files[0],
+                "profile-assets",
+                "button-images",
+                10 * 1024 * 1024
+            );
+        }
+
+        const theme = {
+            backgroundColor: $("backgroundColorInput").value,
+            surfaceColor: $("surfaceColorInput").value,
+            textColor: $("textColorInput").value,
+            mutedColor: $("mutedColorInput").value,
+            accentColor: $("accentColorInput").value
+        };
+
+        const buttons = {
+            buttonColor: $("buttonColorInput").value,
+            buttonTextColor: $("buttonTextColorInput").value,
+            buttonBorderColor: $("buttonBorderColorInput").value,
+            buttonImageUrl
+        };
+
         const updates = {
-            display_name: document.getElementById("displayNameInput").value.trim(),
-            pronouns: document.getElementById("pronounsInput").value.trim(),
-            description: document.getElementById("descriptionInput").value.trim(),
+            display_name: $("displayNameInput").value.trim(),
+            pronouns: $("pronounsInput").value.trim(),
+            description: $("descriptionInput").value.trim(),
             avatar_url: avatarUrl,
             banner_url: bannerUrl,
             profile_background: backgroundUrl,
-            avatar_shape: document.getElementById("avatarShapeInput").value,
+            avatar_shape: $("avatarShapeInput").value,
+            profile_theme: theme,
+            profile_buttons: buttons,
             updated_at: new Date().toISOString()
         };
 
@@ -851,23 +959,26 @@ async function saveProfile(event) {
 
         if (error) throw error;
 
-        const oldAvatar = profileData.avatar_url;
-        const oldBanner = profileData.banner_url;
-        const oldBackground = profileData.profile_background;
-
+        const oldData = profileData;
         profileData = data;
 
-        if (oldAvatar && oldAvatar !== avatarUrl) {
-            await removeStorageFile(oldAvatar, "profile-assets");
-        }
+        const oldButtons = oldData.profile_buttons || {};
 
-        if (oldBanner && oldBanner !== bannerUrl) {
-            await removeStorageFile(oldBanner, "profile-assets");
-        }
+        const replacements = [
+            [oldData.avatar_url, avatarUrl],
+            [oldData.banner_url, bannerUrl],
+            [oldData.profile_background, backgroundUrl],
+            [oldButtons.buttonImageUrl, buttonImageUrl]
+        ];
 
-        if (oldBackground && oldBackground !== backgroundUrl) {
-            await removeStorageFile(oldBackground, "profile-assets");
-        }
+        replacements.forEach(([oldUrl, newUrl], index) => {
+            if (oldUrl && oldUrl !== newUrl) {
+                removeStorageFile(
+                    oldUrl,
+                    "profile-assets"
+                );
+            }
+        });
 
         renderProfile();
         setStatus(editProfileStatus, "Your profile has been saved.");
@@ -876,32 +987,23 @@ async function saveProfile(event) {
         fillProfileForm();
     } catch (error) {
         console.error("Profile save error:", error);
-        setStatus(editProfileStatus, error.message || "Couldn't save your profile.");
+        setStatus(
+            editProfileStatus,
+            error.message || "Couldn't save your profile."
+        );
     }
 
     submitButton.disabled = false;
 }
 
-function fillProfileForm() {
-    document.getElementById("displayNameInput").value =
-        profileData.display_name || "";
-
-    document.getElementById("pronounsInput").value =
-        profileData.pronouns || "";
-
-    document.getElementById("descriptionInput").value =
-        profileData.description || "";
-
-    document.getElementById("avatarShapeInput").value =
-        profileData.avatar_shape || "circle";
-}
-
 async function publishContent(event) {
     event.preventDefault();
 
-    const submitButton = contentForm.querySelector('button[type="submit"]');
-    const type = document.getElementById("contentTypeInput").value;
-    const body = document.getElementById("contentBodyInput").value.trim();
+    const submitButton =
+        contentForm.querySelector('button[type="submit"]');
+
+    const type = $("contentTypeInput").value;
+    const body = $("contentBodyInput").value.trim();
     const file = contentFileInput.files[0];
 
     if (!body && !file) {
@@ -950,43 +1052,193 @@ async function publishContent(event) {
 
         contentForm.reset();
         setStatus(contentStatus, "Your content has been published!");
-
         await loadContent();
     } catch (error) {
         console.error("Content publishing error:", error);
-        setStatus(contentStatus, error.message || "Couldn't publish your content.");
+        setStatus(
+            contentStatus,
+            error.message || "Couldn't publish your content."
+        );
     }
 
     submitButton.disabled = false;
 }
 
+async function loadCosmetics() {
+    const equippedContainer = $("equippedCosmetics");
+    const unequippedContainer = $("unequippedCosmetics");
+    const message = $("cosmeticsMessage");
+
+    equippedContainer.replaceChildren();
+    unequippedContainer.replaceChildren();
+
+    const { data: owned, error } = await supabaseClient
+        .from("user_cosmetics")
+        .select("id, user_id, cosmetic_id, slot, is_equipped, obtained_at")
+        .eq("user_id", profileId);
+
+    if (error) {
+        console.error("Cosmetics loading error:", error);
+        message.textContent = "Couldn't load cosmetics.";
+        return;
+    }
+
+    const ownedItems = owned || [];
+    const cosmeticIds = [...new Set(
+        ownedItems.map(item => item.cosmetic_id).filter(Boolean)
+    )];
+
+    let cosmeticMap = {};
+
+    if (cosmeticIds.length) {
+        const { data: cosmetics, error: cosmeticError } =
+            await supabaseClient
+                .from("cosmetics")
+                .select("id, name, description, image_url, slot, is_active")
+                .in("id", cosmeticIds);
+
+        if (cosmeticError) {
+            console.error("Cosmetic details error:", cosmeticError);
+            message.textContent = "Couldn't load cosmetic details.";
+            return;
+        }
+
+        (cosmetics || []).forEach(cosmetic => {
+            cosmeticMap[cosmetic.id] = cosmetic;
+        });
+    }
+
+    cosmeticItems = ownedItems
+        .map(item => ({
+            ...item,
+            cosmetic: cosmeticMap[item.cosmetic_id]
+        }))
+        .filter(item => item.cosmetic);
+
+    $("cosmeticsCount").textContent =
+        `${cosmeticItems.length} owned`;
+
+    message.textContent = cosmeticItems.length
+        ? "Your cosmetic collection."
+        : "No cosmetics have been collected yet.";
+
+    const equipped = cosmeticItems.filter(item => item.is_equipped);
+    const unequipped = cosmeticItems.filter(item => !item.is_equipped);
+
+    if (!equipped.length) {
+        addCosmeticEmpty(equippedContainer, "Nothing equipped yet.");
+    }
+
+    if (!unequipped.length) {
+        addCosmeticEmpty(unequippedContainer, "Everything is equipped.");
+    }
+
+    equipped.forEach(item => {
+        equippedContainer.appendChild(createCosmeticCard(item));
+    });
+
+    unequipped.forEach(item => {
+        unequippedContainer.appendChild(createCosmeticCard(item));
+    });
+}
+
+function addCosmeticEmpty(container, message) {
+    const element = document.createElement("p");
+    element.className = "cosmetics-message";
+    element.textContent = message;
+    container.appendChild(element);
+}
+
+function createCosmeticCard(item) {
+    const cosmetic = item.cosmetic;
+    const card = document.createElement("article");
+    card.className = "cosmetic-card";
+
+    if (cosmetic.image_url) {
+        const image = document.createElement("img");
+        image.src = cosmetic.image_url;
+        image.alt = cosmetic.name || "Cosmetic";
+        image.loading = "lazy";
+        card.appendChild(image);
+    } else {
+        const placeholder = document.createElement("div");
+        placeholder.className = "cosmetic-placeholder";
+        placeholder.textContent = "✦";
+        card.appendChild(placeholder);
+    }
+
+    const name = document.createElement("h4");
+    name.textContent = cosmetic.name || "Cosmetic";
+
+    const description = document.createElement("p");
+    description.textContent = cosmetic.description || cosmetic.slot || "JEEF cosmetic";
+
+    card.append(name, description);
+
+    if (isOwner) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = item.is_equipped ? "Unequip" : "Equip";
+        button.addEventListener("click", () => toggleCosmetic(item, button));
+        card.appendChild(button);
+    } else if (item.is_equipped) {
+        const status = document.createElement("p");
+        status.textContent = "Equipped";
+        card.appendChild(status);
+    }
+
+    return card;
+}
+
+async function toggleCosmetic(item, button) {
+    if (!isOwner || button.disabled) return;
+
+    button.disabled = true;
+
+    const nextEquipped = !item.is_equipped;
+
+    const { error } = await supabaseClient
+        .from("user_cosmetics")
+        .update({ is_equipped: nextEquipped })
+        .eq("id", item.id)
+        .eq("user_id", currentUser.id);
+
+    if (error) {
+        console.error("Cosmetic update error:", error);
+        window.alert("Couldn't update this cosmetic.");
+        button.disabled = false;
+        return;
+    }
+
+    item.is_equipped = nextEquipped;
+    await loadCosmetics();
+}
+
 function togglePanel(panel) {
     const willOpen = panel.hidden;
-
     editProfilePanel.hidden = true;
     manageContentPanel.hidden = true;
-
     panel.hidden = !willOpen;
 }
 
-document.getElementById("homeButton").addEventListener("click", () => {
+$("homeButton").addEventListener("click", () => {
     window.location.href = "../home/home.html";
 });
 
-document.getElementById("profileButton").addEventListener("click", () => {
+$("profileButton").addEventListener("click", () => {
     window.location.href = "profile.html";
 });
 
-document.getElementById("settingsButton").addEventListener("click", () => {
+$("settingsButton").addEventListener("click", () => {
     window.location.href = "../settings/settings.html";
 });
 
-document.getElementById("shopButton").addEventListener("click", () => {
-    window.alert("The Cosmetics Shop is still being built!");
+$("shopButton").addEventListener("click", () => {
+    window.location.href = "../shop/shop.html";
 });
 
-document.getElementById("logoutButton").addEventListener("click", async () => {
-    const button = document.getElementById("logoutButton");
+$("logoutButton").addEventListener("click", async () => {
+    const button = $("logoutButton");
     button.disabled = true;
     button.textContent = "Logging out...";
 
@@ -1002,12 +1254,12 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
     window.location.replace("../index.html");
 });
 
-document.getElementById("editProfileButton").addEventListener("click", () => {
+$("editProfileButton").addEventListener("click", () => {
     fillProfileForm();
     togglePanel(editProfilePanel);
 });
 
-document.getElementById("manageContentButton").addEventListener("click", () => {
+$("manageContentButton").addEventListener("click", () => {
     togglePanel(manageContentPanel);
 });
 
@@ -1015,7 +1267,8 @@ favoriteButton.addEventListener("click", toggleFavorite);
 
 document.querySelectorAll("[data-close]").forEach(button => {
     button.addEventListener("click", () => {
-        document.getElementById(button.dataset.close).hidden = true;
+        const panel = $(button.dataset.close);
+        if (panel) panel.hidden = true;
     });
 });
 

@@ -3,6 +3,10 @@
     box-sizing: border-box;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 body {
     margin: 0;
     min-height: 100vh;
@@ -11,9 +15,18 @@ body {
     font-family: Arial, Helvetica, sans-serif;
 }
 
-button {
+button,
+textarea {
     font: inherit;
+}
+
+button {
     cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .topbar {
@@ -120,8 +133,9 @@ button {
     gap: 22px;
 }
 
-.feed-message {
-    padding: 45px 15px;
+.feed-message,
+.small-message {
+    padding: 35px 15px;
     text-align: center;
     color: #888;
 }
@@ -140,19 +154,33 @@ button {
     border-bottom: 1px solid #252525;
 }
 
+.creator-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
 .creator-link {
     color: white;
     text-decoration: none;
     font-weight: bold;
+    overflow-wrap: anywhere;
 }
 
 .creator-link:hover {
     text-decoration: underline;
 }
 
+.creator-username {
+    color: #777;
+    font-size: 12px;
+}
+
 .feed-date {
     color: #777;
     font-size: 12px;
+    white-space: nowrap;
 }
 
 .feed-body {
@@ -174,6 +202,7 @@ button {
     display: flex;
     align-items: center;
     gap: 10px;
+    flex-wrap: wrap;
     padding: 14px 16px;
     border-top: 1px solid #252525;
 }
@@ -183,9 +212,129 @@ button {
     font-size: 11px;
     letter-spacing: 1px;
     text-transform: uppercase;
+    margin-right: auto;
+}
+
+.action-button {
+    padding: 9px 13px;
+    border: 1px solid #383838;
+    background: transparent;
+    color: #eee;
+}
+
+.action-button:hover,
+.action-button.selected {
+    background: #eee;
+    color: #080808;
+}
+
+.favorite-button.selected {
+    border-color: #eee;
+}
+
+.comments-section {
+    border-top: 1px solid #292929;
+    padding: 16px;
+    background: #0d0d0d;
+}
+
+.comments-section h3 {
+    margin: 0 0 15px;
+    font-size: 15px;
+}
+
+.comment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    margin-bottom: 17px;
+}
+
+.comment {
+    padding: 12px;
+    border: 1px solid #292929;
+    overflow-wrap: anywhere;
+}
+
+.comment-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 7px;
+}
+
+.comment-author {
+    color: white;
+    font-size: 13px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.comment-date {
+    color: #777;
+    font-size: 11px;
+}
+
+.comment-body {
+    color: #ccc;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.delete-comment-button {
+    border: 0;
+    background: transparent;
+    color: #999;
+    font-size: 12px;
+    text-decoration: underline;
+}
+
+.delete-comment-button:hover {
+    color: white;
+}
+
+.comment-form {
+    display: flex;
+    gap: 9px;
+}
+
+.comment-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 42px;
+    resize: vertical;
+    padding: 11px;
+    border: 1px solid #383838;
+    background: #080808;
+    color: white;
+}
+
+.comment-input:focus {
+    outline: 1px solid #aaa;
+}
+
+.comment-submit {
+    padding: 10px 15px;
+    border: 1px solid #eee;
+    background: #eee;
+    color: #080808;
+}
+
+.comment-submit:hover {
+    background: transparent;
+    color: #eee;
+}
+
+.comment-status {
+    margin-top: 9px;
+    color: #999;
+    font-size: 12px;
 }
 
 .side-panel {
+    position: relative;
     border: 1px solid #303030;
     background: #101010;
     padding: 22px;
@@ -223,6 +372,46 @@ button {
     height: 1px;
     background: #303030;
     margin: 25px 0;
+}
+
+.favorites-panel {
+    margin-top: 18px;
+    padding: 13px;
+    border: 1px solid #383838;
+    background: #090909;
+}
+
+.favorites-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.favorites-heading h3 {
+    margin: 0;
+    font-size: 14px;
+}
+
+.favorites-heading .close-button {
+    padding: 3px 8px;
+    font-size: 20px;
+    border: 0;
+}
+
+.favorite-person {
+    display: block;
+    padding: 10px 0;
+    border-top: 1px solid #252525;
+    color: #eee;
+    text-decoration: none;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.favorite-person:hover {
+    color: #aaa;
 }
 
 .account-panel p:last-child {
@@ -269,5 +458,17 @@ button {
 
     .feed-heading h1 {
         font-size: 28px;
+    }
+
+    .feed-card-header {
+        align-items: flex-start;
+    }
+
+    .comment-form {
+        flex-direction: column;
+    }
+
+    .comment-submit {
+        align-self: flex-start;
     }
 }

@@ -1,131 +1,74 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JEEF — Profile</title>
-    <link rel="stylesheet" href="profile.css">
+    <title>JEEF — Home</title>
+    <link rel="stylesheet" href="home.css">
 </head>
 <body>
     <header class="topbar">
-        <a href="../home/home.html" class="logo">JEEF.</a>
-        <div class="topbar-actions">
-            <a href="profile.html" class="top-button" aria-label="Profile"></a>
-            <a href="../settings/settings.html" class="top-button" aria-label="Settings"></a>
-            <button id="shopButton" class="top-button" aria-label="Shop"></button>
-            <button id="logoutButton" class="logout-button">Log out</button>
-        </div>
+        <a href="home.html" class="logo">JEEF</a>
+
+        <nav class="top-actions">
+            <button id="profileButton">Profile</button>
+            <button id="settingsButton">Settings</button>
+            <button id="shopButton">Cosmetics Shop</button>
+            <button id="logoutButton">Log out</button>
+        </nav>
     </header>
 
-    <main class="profile-page">
-        <p id="pageStatus" class="page-status">Loading profile...</p>
-
-        <section id="profileContent" class="profile-content" hidden>
-            <div class="profile-banner" id="profileBanner"></div>
-
-            <div class="profile-main">
-                <div class="profile-heading">
-                    <div class="avatar-wrap" id="avatarWrap">
-                        <img id="profileAvatar" class="profile-avatar" alt="Profile picture">
-                        <div id="avatarFallback" class="avatar-fallback">?</div>
-                    </div>
-
-                    <div class="profile-heading-info">
-                        <h1 id="profileName">...</h1>
-                        <p id="profileUsername">@...</p>
-                        <p id="profilePronouns"></p>
-                    </div>
-
-                    <div id="profileActions" class="profile-actions" hidden>
-                        <button id="editProfileButton" class="main-button">Edit profile</button>
-                        <button id="manageContentButton" class="main-button">Manage content</button>
-                    </div>
+    <main class="home-layout">
+        <section class="feed-section">
+            <div class="feed-heading">
+                <div>
+                    <p class="eyebrow">YOUR COMMUNITY</p>
+                    <h1>Home</h1>
+                    <p id="welcomeMessage">Welcome back.</p>
                 </div>
 
-                <div class="profile-description">
-                    <p id="profileBio">Nothing here yet.</p>
-                </div>
+                <button id="refreshButton" class="refresh-button">Refresh</button>
+            </div>
 
-                <div class="profile-content-heading">
-                    <h2>Posts and videos</h2>
-                    <span id="contentCount">0 posts</span>
+            <div class="feed-display">
+                <div id="feedContainer">
+                    <div class="feed-message">Loading the feed...</div>
                 </div>
-
-                <div id="profilePosts" class="profile-posts"></div>
             </div>
         </section>
 
-        <section id="editPanel" class="editor-panel" hidden>
-            <div class="panel-heading">
-                <h2>Edit your profile</h2>
-                <button id="closeEditButton" class="plain-button">Close</button>
+        <aside class="side-panel">
+            <div class="side-heading">
+                <p class="eyebrow">YOUR SPACE</p>
+                <h2>Explore</h2>
             </div>
 
-            <form id="profileForm" class="editor-form">
-                <label for="displayNameInput">Display name</label>
-                <input id="displayNameInput" type="text" maxlength="40" placeholder="What should people call you?">
-
-                <label for="pronounsInput">Pronouns</label>
-                <input id="pronounsInput" type="text" maxlength="40" placeholder="Optional">
-
-                <label for="bioInput">About you</label>
-                <textarea id="bioInput" maxlength="500" rows="4" placeholder="Write a little about yourself..."></textarea>
-
-                <label for="avatarInput">Profile picture</label>
-                <input id="avatarInput" type="file" accept="image/*">
-
-                <label for="bannerInput">Banner image</label>
-                <input id="bannerInput" type="file" accept="image/*">
-
-                <label for="backgroundInput">Profile background image</label>
-                <input id="backgroundInput" type="file" accept="image/*">
-
-                <label for="avatarShapeInput">Profile picture shape</label>
-                <select id="avatarShapeInput">
-                    <option value="circle">Circle</option>
-                    <option value="square">Square</option>
-                    <option value="star">Star</option>
-                    <option value="octagon">Octagon</option>
-                </select>
-
-                <p id="editMessage" class="form-message"></p>
-                <button id="saveProfileButton" class="main-button" type="submit">Save changes</button>
-            </form>
-        </section>
-
-        <section id="managePanel" class="editor-panel" hidden>
-            <div class="panel-heading">
-                <h2>Manage your content</h2>
-                <button id="closeManageButton" class="plain-button">Close</button>
+            <div class="feed-options">
+                <p class="option-label">FEED</p>
+                <button class="feed-filter active" data-filter="all">Everything</button>
+                <button class="feed-filter" data-filter="post">Posts</button>
+                <button class="feed-filter" data-filter="video">Videos</button>
             </div>
 
-            <form id="contentForm" class="editor-form">
-                <label for="contentTypeInput">What are you sharing?</label>
-                <select id="contentTypeInput">
-                    <option value="post">A post</option>
-                    <option value="video">A video</option>
-                </select>
+            <div class="side-divider"></div>
 
-                <label for="contentTextInput">Write something</label>
-                <textarea id="contentTextInput" maxlength="5000" rows="5" placeholder="What's on your mind?"></textarea>
-
-                <label for="contentMediaInput">Add an image or video</label>
-                <input id="contentMediaInput" type="file" accept="image/*,video/*">
-
-                <p id="contentMessage" class="form-message"></p>
-                <button id="publishButton" class="main-button" type="submit">Share it</button>
-            </form>
-
-            <div class="manage-heading">
-                <h3>Your posts</h3>
-                <p>You can remove anything you've shared.</p>
+            <div class="side-links">
+                <p class="option-label">YOUR PEOPLE</p>
+                <button id="favoritesButton">Favorite Creators</button>
             </div>
-            <div id="managePosts" class="manage-posts"></div>
-        </section>
+
+            <div class="side-divider"></div>
+
+            <div class="account-panel">
+                <p class="option-label">SIGNED IN AS</p>
+                <p id="username">Loading...</p>
+            </div>
+        </aside>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../js/supabase.js"></script>
-    <script src="profile.js"></script>
+    <script src="home.js"></script>
 </body>
 </html>

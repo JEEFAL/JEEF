@@ -24,6 +24,155 @@ let likedContent = new Set();
 let favoriteCreators = new Set();
 let commentCounts = new Map();
 
+const themeColors = {
+    dark: {
+        page: "#080808",
+        panel: "#111111",
+        panelAlt: "#181818",
+        text: "#f4f4f4",
+        muted: "#999999",
+        border: "#303030",
+        button: "#f4f4f4",
+        buttonText: "#080808"
+    },
+    light: {
+        page: "#eeeeee",
+        panel: "#ffffff",
+        panelAlt: "#e2e2e2",
+        text: "#111111",
+        muted: "#666666",
+        border: "#c8c8c8",
+        button: "#111111",
+        buttonText: "#ffffff"
+    },
+    gray: {
+        page: "#202020",
+        panel: "#292929",
+        panelAlt: "#353535",
+        text: "#eeeeee",
+        muted: "#aaaaaa",
+        border: "#484848",
+        button: "#eeeeee",
+        buttonText: "#202020"
+    }
+};
+
+function applyUISettings(preferences = {}) {
+    const theme = themeColors[preferences.theme] || themeColors.dark;
+    const root = document.documentElement;
+
+    root.style.colorScheme = preferences.theme === "light" ? "light" : "dark";
+
+    Object.entries(theme).forEach(([key, value]) => {
+        root.style.setProperty(`--ui-${key}`, value);
+    });
+
+    const body = document.body;
+    const topbar = document.querySelector(".topbar");
+    const feedDisplay = document.querySelector(".feed-display");
+    const sidePanel = document.querySelector(".side-panel");
+
+    body.style.setProperty("background-color", theme.page, "important");
+    body.style.setProperty("color", theme.text, "important");
+
+    if (preferences.backgroundImage) {
+        body.style.setProperty(
+            "background-image",
+            `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url("${preferences.backgroundImage}")`,
+            "important"
+        );
+        body.style.setProperty("background-size", "cover", "important");
+        body.style.setProperty("background-position", "center", "important");
+        body.style.setProperty("background-attachment", "fixed", "important");
+    } else {
+        body.style.removeProperty("background-image");
+        body.style.removeProperty("background-size");
+        body.style.removeProperty("background-position");
+        body.style.removeProperty("background-attachment");
+    }
+
+    [topbar, feedDisplay, sidePanel].forEach(element => {
+        if (!element) return;
+        element.style.setProperty("color", theme.text, "important");
+        element.style.setProperty("border-color", theme.border, "important");
+    });
+
+    if (topbar) {
+        topbar.style.setProperty("background-color", theme.page, "important");
+    }
+
+    if (feedDisplay) {
+        feedDisplay.style.setProperty("background-color", theme.panel, "important");
+
+        if (preferences.mainImage) {
+            feedDisplay.style.setProperty(
+                "background-image",
+                `linear-gradient(rgba(0,0,0,0.2), rgba(0,0,0,0.2)), url("${preferences.mainImage}")`,
+                "important"
+            );
+            feedDisplay.style.setProperty("background-size", "cover", "important");
+            feedDisplay.style.setProperty("background-position", "center", "important");
+        } else {
+            feedDisplay.style.removeProperty("background-image");
+        }
+    }
+
+    if (sidePanel) {
+        sidePanel.style.setProperty("background-color", theme.panel, "important");
+
+        if (preferences.sideImage) {
+            sidePanel.style.setProperty(
+                "background-image",
+                `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url("${preferences.sideImage}")`,
+                "important"
+            );
+            sidePanel.style.setProperty("background-size", "cover", "important");
+            sidePanel.style.setProperty("background-position", "center", "important");
+        } else {
+            sidePanel.style.removeProperty("background-image");
+        }
+    }
+
+    document.querySelectorAll(".feed-card, .favorites-panel").forEach(element => {
+        element.style.setProperty("background-color", theme.panel, "important");
+        element.style.setProperty("color", theme.text, "important");
+        element.style.setProperty("border-color", theme.border, "important");
+    });
+
+    document.querySelectorAll(
+        ".top-actions button, .feed-options button, .side-links button, .action-button, .refresh-button, .close-button"
+    ).forEach(button => {
+        button.style.setProperty("color", theme.text, "important");
+        button.style.setProperty("border-color", theme.border, "important");
+
+        if (preferences.buttonsImage) {
+            button.style.setProperty(
+                "background-image",
+                `linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.25)), url("${preferences.buttonsImage}")`,
+                "important"
+            );
+            button.style.setProperty("background-size", "cover", "important");
+            button.style.setProperty("background-position", "center", "important");
+        } else {
+            button.style.removeProperty("background-image");
+            button.style.setProperty("background-color", theme.panelAlt, "important");
+        }
+    });
+
+    document.querySelectorAll("a, h1, h2, h3, p, span").forEach(element => {
+        if (element.closest(".feed-card, .favorites-panel, .side-panel, .topbar")) {
+            element.style.setProperty("color", "inherit", "important");
+        }
+    });
+
+    filterButtons.forEach(button => {
+        if (button.classList.contains("active")) {
+            button.style.setProperty("background-color", theme.button, "important");
+            button.style.setProperty("color", theme.buttonText, "important");
+        }
+    });
+}
+
 function shuffleItems(items) {
     const shuffled = [...items];
 
@@ -327,6 +476,9 @@ function renderFeed() {
     filtered.forEach(item => {
         feedContainer.appendChild(createFeedCard(item));
     });
+
+    const preferences = window.jeefUIPreferences || {};
+    applyUISettings(preferences);
 }
 
 async function toggleLike(item, button) {
@@ -481,7 +633,9 @@ async function loadComments(item, section, commentButton) {
 
             const author = profilesById[comment.user_id];
             const authorName =
-                author?.display_name || author?.username || "JEEF Creator";
+                author?.display_name ||
+                author?.username ||
+                "JEEF Creator";
 
             if (comment.user_id) {
                 top.appendChild(
@@ -680,11 +834,15 @@ async function loadHome() {
 
     currentUser = data.session.user;
 
-    const { data: profile } = await supabaseClient
+    const { data: profile, error: profileError } = await supabaseClient
         .from("profiles")
-        .select("username")
+        .select("username, ui_preferences")
         .eq("id", currentUser.id)
         .maybeSingle();
+
+    if (profileError) {
+        console.error("Could not load your profile settings:", profileError);
+    }
 
     const username =
         profile?.username ||
@@ -693,6 +851,10 @@ async function loadHome() {
 
     usernameDisplay.textContent = username;
     welcomeMessage.textContent = `Welcome back, ${username}.`;
+
+    const preferences = profile?.ui_preferences || {};
+    window.jeefUIPreferences = preferences;
+    applyUISettings(preferences);
 
     await loadUserRelationships();
     await loadFeed();
@@ -707,6 +869,7 @@ filterButtons.forEach(button => {
         });
 
         renderFeed();
+        applyUISettings(window.jeefUIPreferences || {});
     });
 });
 
@@ -738,6 +901,7 @@ favoritesButton.addEventListener("click", async () => {
 
     if (!favoritesPanel.hidden) {
         await loadFavorites();
+        applyUISettings(window.jeefUIPreferences || {});
     }
 });
 

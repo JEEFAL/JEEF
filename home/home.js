@@ -1,31 +1,31 @@
 const supabaseClient = window.supabaseClient;
 
-const $ = id => document.getElementById(id);
+const feedContainer = document.getElementById("feedContainer");
+const usernameDisplay = document.getElementById("username");
+const welcomeMessage = document.getElementById("welcomeMessage");
+const refreshButton = document.getElementById("refreshButton");
+const logoutButton = document.getElementById("logoutButton");
+const profileButton = document.getElementById("profileButton");
+const settingsButton = document.getElementById("settingsButton");
+const homeButton = document.getElementById("homeButton");
 
-const feedContainer = $("feedContainer");
-const usernameDisplay = $("username");
-const welcomeMessage = $("welcomeMessage");
-const refreshButton = $("refreshButton");
-const logoutButton = $("logoutButton");
-const profileButton = $("profileButton");
-const settingsButton = $("settingsButton");
-const favoritesButton = $("favoritesButton");
-const favoritesPanel = $("favoritesPanel");
-const favoritesList = $("favoritesList");
-const closeFavoritesButton = $("closeFavoritesButton");
+const favoritesButton = document.getElementById("favoritesButton");
+const favoritesPanel = document.getElementById("favoritesPanel");
+const favoritesList = document.getElementById("favoritesList");
+const closeFavoritesButton = document.getElementById("closeFavoritesButton");
+
+const createButton = document.getElementById("createButton");
+const createModal = document.getElementById("createModal");
+const closeCreateButton = document.getElementById("closeCreateButton");
+const createForm = document.getElementById("createForm");
+const createType = document.getElementById("createType");
+const createBody = document.getElementById("createBody");
+const createFile = document.getElementById("createFile");
+const createFileNote = document.getElementById("createFileNote");
+const createStatus = document.getElementById("createStatus");
+const publishButton = document.getElementById("publishButton");
+
 const filterButtons = document.querySelectorAll(".feed-filter");
-
-const createButton = $("createButton");
-const createModal = $("createModal");
-const closeCreateButton = $("closeCreateButton");
-const cancelCreateButton = $("cancelCreateButton");
-const createForm = $("createForm");
-const createType = $("createType");
-const createBody = $("createBody");
-const createFile = $("createFile");
-const publishButton = $("publishButton");
-const createStatus = $("createStatus");
-const uploadNote = $("uploadNote");
 
 let currentUser = null;
 let allContent = [];
@@ -37,38 +37,38 @@ let commentCounts = new Map();
 const themeColors = {
     dark: {
         page: "#101010",
-        panel: "#181818",
-        panelAlt: "#202020",
+        panel: "#191919",
+        panelAlt: "#222222",
         text: "#f1f1f1",
-        muted: "#999999",
-        border: "#303030",
+        muted: "#a0a0a0",
+        border: "#353535",
         button: "#eeeeee",
         buttonText: "#111111"
     },
     light: {
         page: "#eeeeee",
         panel: "#ffffff",
-        panelAlt: "#e5e5e5",
-        text: "#111111",
-        muted: "#666666",
-        border: "#cccccc",
-        button: "#111111",
+        panelAlt: "#f5f5f5",
+        text: "#171717",
+        muted: "#707070",
+        border: "#d5d5d5",
+        button: "#171717",
         buttonText: "#ffffff"
     },
     gray: {
-        page: "#202020",
-        panel: "#292929",
-        panelAlt: "#353535",
+        page: "#252525",
+        panel: "#303030",
+        panelAlt: "#393939",
         text: "#eeeeee",
-        muted: "#aaaaaa",
-        border: "#484848",
+        muted: "#b0b0b0",
+        border: "#505050",
         button: "#eeeeee",
         buttonText: "#202020"
     }
 };
 
 function installAppearanceStyles() {
-    if ($("jeefAppearanceStyles")) return;
+    if (document.getElementById("jeefAppearanceStyles")) return;
 
     const style = document.createElement("style");
     style.id = "jeefAppearanceStyles";
@@ -85,72 +85,99 @@ function installAppearanceStyles() {
 
         .topbar {
             background-color: var(--ui-page, #101010);
-            border-color: var(--ui-border, #303030);
+            border-color: var(--ui-border, #353535);
             color: var(--ui-text, #f1f1f1);
         }
 
-        .side-panel,
-        .welcome-area,
-        .feed-card,
-        .feed-message,
-        .favorites-panel {
-            background-color: var(--ui-panel, #181818);
+        .feed-display {
+            background-color: var(--ui-panel, #191919);
             background-image: var(--ui-main-image, none);
             background-size: cover;
             background-position: center;
             color: var(--ui-text, #f1f1f1);
-            border-color: var(--ui-border, #303030);
+            border-color: var(--ui-border, #353535);
+        }
+
+        .side-panel {
+            background-color: var(--ui-panel, #191919);
+            background-image: var(--ui-side-image, none);
+            background-size: cover;
+            background-position: center;
+            color: var(--ui-text, #f1f1f1);
+            border-color: var(--ui-border, #353535);
+        }
+
+        .feed-card,
+        .favorites-panel {
+            background-color: var(--ui-panel, #191919);
+            color: var(--ui-text, #f1f1f1);
+            border-color: var(--ui-border, #353535);
         }
 
         .comments-section,
         .comment {
-            background-color: var(--ui-panel-alt, #202020);
+            background-color: var(--ui-panel-alt, #222222);
             color: var(--ui-text, #f1f1f1);
-            border-color: var(--ui-border, #303030);
+            border-color: var(--ui-border, #353535);
+        }
+
+        .top-actions button,
+        .feed-options button,
+        .side-links button,
+        .action-button,
+        .refresh-button,
+        .close-button,
+        .comment-submit,
+        .delete-comment-button {
+            background-image: var(--ui-buttons-image, none);
+            background-size: cover;
+            background-position: center;
+            border-color: var(--ui-border, #353535);
+        }
+
+        .feed-options button.active,
+        .action-button.selected,
+        .top-actions button:hover,
+        .feed-options button:hover,
+        .side-links button:hover,
+        .action-button:hover,
+        .refresh-button:hover,
+        .comment-submit:hover {
+            background-color: var(--ui-button, #eeeeee);
+            background-image: none;
+            color: var(--ui-button-text, #111111);
         }
 
         .logo,
-        .side-intro h2,
-        .feed-heading h2,
-        .welcome-area h1,
+        .feed-heading h1,
+        .side-heading h2,
+        .favorites-heading h3,
         .creator-link,
         .comment-author,
         .favorite-person,
-        .account-section p {
+        .comment-body,
+        #username {
             color: var(--ui-text, #f1f1f1);
         }
 
         .eyebrow,
-        .side-intro p,
-        .welcome-area p,
+        .option-label,
         .feed-date,
         .creator-username,
-        .content-type,
         .small-message,
         .feed-message,
-        .comment-date {
-            color: var(--ui-muted, #999999);
-        }
-
-        .top-actions button,
-        .side-link,
-        .refresh-button,
-        .feed-filter,
-        .action-button,
-        .icon-button {
-            border-color: var(--ui-border, #303030);
-        }
-
-        .feed-filter.active,
-        .side-link.active,
-        .action-button.selected {
-            background-color: var(--ui-button, #eeeeee);
-            color: var(--ui-button-text, #111111);
-            border-color: var(--ui-button, #eeeeee);
+        .content-type,
+        .comment-date,
+        .comment-status {
+            color: var(--ui-muted, #a0a0a0);
         }
 
         .side-divider {
-            background-color: var(--ui-border, #303030);
+            background-color: var(--ui-border, #353535);
+        }
+
+        * {
+            border-radius: 0 !important;
         }
     `;
 
@@ -191,14 +218,15 @@ function applyUISettings(preferences = {}) {
     });
 }
 
-function showMessage(container, message, className = "feed-message") {
-    container.replaceChildren();
+function shuffleItems(items) {
+    const shuffled = [...items];
 
-    const element = document.createElement("div");
-    element.className = className;
-    element.textContent = message;
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
 
-    container.appendChild(element);
+    return shuffled;
 }
 
 function formatDate(value) {
@@ -215,6 +243,16 @@ function formatDate(value) {
     });
 }
 
+function showMessage(container, message, className = "feed-message") {
+    container.replaceChildren();
+
+    const element = document.createElement("div");
+    element.className = className;
+    element.textContent = message;
+
+    container.appendChild(element);
+}
+
 function makeProfileLink(userId, text, className) {
     const link = document.createElement("a");
     link.href = `../profile/profile.html?user=${encodeURIComponent(userId)}`;
@@ -222,17 +260,6 @@ function makeProfileLink(userId, text, className) {
     link.className = className;
 
     return link;
-}
-
-function shuffleItems(items) {
-    const shuffled = [...items];
-
-    for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-
-    return shuffled;
 }
 
 async function loadUserRelationships() {
@@ -262,7 +289,7 @@ async function loadUserRelationships() {
 }
 
 async function loadFeed() {
-    showMessage(feedContainer, "Finding some creations...");
+    showMessage(feedContainer, "Finding recent posts...");
 
     const { data, error } = await supabaseClient
         .from("content")
@@ -278,7 +305,11 @@ async function loadFeed() {
     }
 
     const content = data || [];
-    const userIds = [...new Set(content.map(item => item.user_id).filter(Boolean))];
+
+    const userIds = [...new Set(
+        content.map(item => item.user_id).filter(Boolean)
+    )];
+
     const contentIds = content.map(item => item.id);
 
     let profilesById = {};
@@ -409,7 +440,7 @@ function createFeedCard(item) {
             const image = document.createElement("img");
             image.className = "feed-media";
             image.src = item.media_url;
-            image.alt = "Artwork shared on JEEF";
+            image.alt = "Post image";
             image.loading = "lazy";
             card.appendChild(image);
         }
@@ -428,7 +459,9 @@ function createFeedCard(item) {
     likeButton.textContent =
         `${likedContent.has(item.id) ? "Liked" : "Like"} · ${item.likeCount}`;
 
-    likeButton.addEventListener("click", () => toggleLike(item, likeButton));
+    likeButton.addEventListener("click", () => {
+        toggleLike(item, likeButton);
+    });
 
     const commentButton = document.createElement("button");
     commentButton.className = "action-button";
@@ -455,6 +488,7 @@ function createFeedCard(item) {
     if (item.user_id && item.user_id !== currentUser.id) {
         const favoriteButton = document.createElement("button");
         favoriteButton.className = "action-button favorite-button";
+
         favoriteButton.classList.toggle(
             "selected",
             favoriteCreators.has(item.user_id)
@@ -464,9 +498,9 @@ function createFeedCard(item) {
             ? "Favorited"
             : "Favorite";
 
-        favoriteButton.addEventListener("click", () =>
-            toggleFavorite(item.user_id, favoriteButton)
-        );
+        favoriteButton.addEventListener("click", () => {
+            toggleFavorite(item.user_id, favoriteButton);
+        });
 
         footer.appendChild(favoriteButton);
     }
@@ -490,9 +524,7 @@ function renderFeed() {
     if (filtered.length === 0) {
         showMessage(
             feedContainer,
-            currentFilter === "all"
-                ? "Nothing has been shared yet. You could be the first to post something."
-                : "Nothing in this section yet. Check back later."
+            "Nothing here yet. Why not share something?"
         );
         return;
     }
@@ -642,7 +674,7 @@ async function loadComments(item, section, commentButton) {
     if (!comments || comments.length === 0) {
         const empty = document.createElement("p");
         empty.className = "small-message";
-        empty.textContent = "No comments yet. Start the conversation!";
+        empty.textContent = "No comments yet. Be the first to say something.";
         list.appendChild(empty);
     } else {
         comments.forEach(comment => {
@@ -653,6 +685,7 @@ async function loadComments(item, section, commentButton) {
             top.className = "comment-top";
 
             const author = profilesById[comment.user_id];
+
             const authorName =
                 author?.display_name ||
                 author?.username ||
@@ -673,11 +706,12 @@ async function loadComments(item, section, commentButton) {
             date.textContent = formatDate(comment.created_at);
             top.appendChild(date);
 
+            commentElement.appendChild(top);
+
             const body = document.createElement("div");
             body.className = "comment-body";
             body.textContent = comment.body;
-
-            commentElement.append(top, body);
+            commentElement.appendChild(body);
 
             if (comment.user_id === currentUser.id) {
                 const deleteButton = document.createElement("button");
@@ -728,7 +762,7 @@ async function loadComments(item, section, commentButton) {
         if (!body) return;
 
         submit.disabled = true;
-        status.textContent = "Posting...";
+        status.textContent = "Posting your comment...";
 
         const { error: insertError } = await supabaseClient
             .from("content_comments")
@@ -784,7 +818,7 @@ async function deleteComment(comment, item, section, commentButton) {
 }
 
 async function loadFavorites() {
-    showMessage(favoritesList, "Loading favorites...", "small-message");
+    showMessage(favoritesList, "Loading your favorites...", "small-message");
 
     const { data: follows, error } = await supabaseClient
         .from("follows")
@@ -853,19 +887,75 @@ function closeCreateModal() {
     createModal.hidden = true;
 }
 
-function updateUploadOptions() {
+function updateFileOptions() {
     if (createType.value === "video") {
         createFile.accept = "video/*";
-        uploadNote.textContent = "Videos: 50 MB maximum. You can also share a text-only post.";
+        createFileNote.textContent = "Videos can be up to 50 MB.";
+        publishButton.textContent = "Publish video";
     } else {
         createFile.accept = "image/*";
-        uploadNote.textContent = "Images: 10 MB maximum. You can also share a text-only post.";
+        createFileNote.textContent = "Images can be up to 10 MB.";
+        publishButton.textContent = "Publish post";
     }
 
     createFile.value = "";
 }
 
-async function publishCreation(event) {
+async function uploadContentFile(file, type) {
+    const maxSize = type === "video"
+        ? 50 * 1024 * 1024
+        : 10 * 1024 * 1024;
+
+    if (file.size > maxSize) {
+        throw new Error(
+            type === "video"
+                ? "Videos must be 50 MB or smaller."
+                : "Images must be 10 MB or smaller."
+        );
+    }
+
+    const validType = type === "video"
+        ? file.type.startsWith("video/")
+        : file.type.startsWith("image/");
+
+    if (!validType) {
+        throw new Error(
+            type === "video"
+                ? "Please choose a video file."
+                : "Please choose an image file."
+        );
+    }
+
+    const extension = file.name.includes(".")
+        ? file.name.split(".").pop().toLowerCase()
+        : "file";
+
+    const folder = type === "video" ? "videos" : "images";
+    const fileName = `${currentUser.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+    const filePath = `${folder}/${fileName}`;
+
+    const { error: uploadError } = await supabaseClient
+        .storage
+        .from("content-media")
+        .upload(filePath, file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: file.type
+        });
+
+    if (uploadError) {
+        throw uploadError;
+    }
+
+    const { data } = supabaseClient
+        .storage
+        .from("content-media")
+        .getPublicUrl(filePath);
+
+    return data.publicUrl;
+}
+
+async function publishContent(event) {
     event.preventDefault();
 
     const type = createType.value;
@@ -873,106 +963,67 @@ async function publishCreation(event) {
     const file = createFile.files[0];
 
     if (!body && !file) {
-        createStatus.textContent = "Write something or add a file before sharing.";
+        createStatus.textContent = "Write a caption or choose a file first.";
         return;
     }
 
-    if (type === "video" && file && !file.type.startsWith("video/")) {
-        createStatus.textContent = "Please choose a video file.";
-        return;
-    }
+    if (file) {
+        const validType = type === "video"
+            ? file.type.startsWith("video/")
+            : file.type.startsWith("image/");
 
-    if (type === "post" && file && !file.type.startsWith("image/")) {
-        createStatus.textContent = "Please choose an image file.";
-        return;
-    }
-
-    if (type === "video" && file && file.size > 50 * 1024 * 1024) {
-        createStatus.textContent = "Videos must be 50 MB or smaller.";
-        return;
-    }
-
-    if (type === "post" && file && file.size > 10 * 1024 * 1024) {
-        createStatus.textContent = "Images must be 10 MB or smaller.";
-        return;
+        if (!validType) {
+            createStatus.textContent = type === "video"
+                ? "Please choose a video file."
+                : "Please choose an image file.";
+            return;
+        }
     }
 
     publishButton.disabled = true;
-    publishButton.textContent = "Sharing...";
-    createStatus.textContent = "Getting your creation ready...";
+    createStatus.textContent = "Getting your post ready...";
 
-    let mediaUrl = null;
+    try {
+        let mediaUrl = null;
 
-    if (file) {
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const folder = type === "video" ? "videos" : "images";
-        const filePath = `${folder}/${currentUser.id}/${Date.now()}_${safeName}`;
+        if (file) {
+            mediaUrl = await uploadContentFile(file, type);
+        }
 
-        const { error: uploadError } = await supabaseClient.storage
-            .from("content-media")
-            .upload(filePath, file, {
-                cacheControl: "3600",
-                upsert: false
+        const { error } = await supabaseClient
+            .from("content")
+            .insert({
+                user_id: currentUser.id,
+                content_type: type,
+                body,
+                media_url: mediaUrl,
+                is_published: true
             });
 
-        if (uploadError) {
-            console.error("Media upload error:", uploadError);
-            createStatus.textContent = "Couldn't upload that file. Please try again.";
-            publishButton.disabled = false;
-            publishButton.textContent = "Share creation";
-            return;
-        }
+        if (error) throw error;
 
-        const { data: publicData } = supabaseClient.storage
-            .from("content-media")
-            .getPublicUrl(filePath);
+        createForm.reset();
+        updateFileOptions();
+        createStatus.textContent = "Your post is live.";
 
-        mediaUrl = publicData?.publicUrl || null;
+        await loadFeed();
 
-        if (!mediaUrl) {
-            createStatus.textContent = "The file uploaded, but its public link couldn't be created.";
-            publishButton.disabled = false;
-            publishButton.textContent = "Share creation";
-            return;
-        }
+        setTimeout(() => {
+            closeCreateModal();
+            createStatus.textContent = "";
+        }, 900);
+    } catch (error) {
+        console.error("Publishing error:", error);
+        createStatus.textContent =
+            error.message || "Couldn't publish your post. Please try again.";
     }
-
-    const { error: insertError } = await supabaseClient
-        .from("content")
-        .insert({
-            user_id: currentUser.id,
-            content_type: type,
-            body: body || null,
-            media_url: mediaUrl,
-            is_published: true
-        });
-
-    if (insertError) {
-        console.error("Content publishing error:", insertError);
-        createStatus.textContent = "Couldn't publish your creation. Please try again.";
-        publishButton.disabled = false;
-        publishButton.textContent = "Share creation";
-        return;
-    }
-
-    createForm.reset();
-    updateUploadOptions();
-    closeCreateModal();
 
     publishButton.disabled = false;
-    publishButton.textContent = "Share creation";
-
-    await loadFeed();
-
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-    });
 }
 
 async function loadHome() {
     if (!supabaseClient) {
-        showMessage(feedContainer, "JEEF couldn't connect to Supabase.");
+        showMessage(feedContainer, "JEEF couldn't connect. Please try again.");
         return;
     }
 
@@ -1001,7 +1052,7 @@ async function loadHome() {
         "there";
 
     usernameDisplay.textContent = username;
-    welcomeMessage.textContent = `Welcome back, ${username}.`;
+    welcomeMessage.textContent = `Good to see you, ${username}.`;
 
     const preferences = profile?.ui_preferences || {};
 
@@ -1035,17 +1086,16 @@ refreshButton.addEventListener("click", async () => {
     refreshButton.textContent = "Refresh";
 });
 
-$("homeFeedButton").addEventListener("click", () => {
-    favoritesPanel.hidden = true;
-    window.scrollTo({ top: 0, behavior: "smooth" });
-});
-
 profileButton.addEventListener("click", () => {
     window.location.href = "../profile/profile.html";
 });
 
 settingsButton.addEventListener("click", () => {
     window.location.href = "../settings/settings.html";
+});
+
+homeButton.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
 favoritesButton.addEventListener("click", async () => {
@@ -1062,9 +1112,8 @@ closeFavoritesButton.addEventListener("click", () => {
 
 createButton.addEventListener("click", openCreateModal);
 closeCreateButton.addEventListener("click", closeCreateModal);
-cancelCreateButton.addEventListener("click", closeCreateModal);
-createType.addEventListener("change", updateUploadOptions);
-createForm.addEventListener("submit", publishCreation);
+createType.addEventListener("change", updateFileOptions);
+createForm.addEventListener("submit", publishContent);
 
 createModal.addEventListener("click", event => {
     if (event.target === createModal) {
@@ -1094,5 +1143,5 @@ logoutButton.addEventListener("click", async () => {
     window.location.replace("../index.html");
 });
 
-updateUploadOptions();
+updateFileOptions();
 loadHome();

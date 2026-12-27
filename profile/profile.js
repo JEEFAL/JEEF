@@ -1,53 +1,42 @@
 
 const supabaseClient = window.supabaseClient;
 
-const $ = id => document.getElementById(id);
+const pageMessage = document.getElementById("pageMessage");
+const profileContent = document.getElementById("profileContent");
+const profileBanner = document.getElementById("profileBanner");
+const profileAvatar = document.getElementById("profileAvatar");
+const avatarFallback = document.getElementById("avatarFallback");
 
-const pageMessage = $("pageMessage");
-const profileContent = $("profileContent");
-const profilePage = $("profilePage");
-const profileBanner = $("profileBanner");
-const profileAvatar = $("profileAvatar");
-const avatarFallback = $("avatarFallback");
-const displayName = $("displayName");
-const profileUsername = $("profileUsername");
-const profilePronouns = $("profilePronouns");
-const profileDescription = $("profileDescription");
+const displayName = document.getElementById("displayName");
+const profileUsername = document.getElementById("profileUsername");
+const profilePronouns = document.getElementById("profilePronouns");
+const profileDescription = document.getElementById("profileDescription");
 
-const ownerActions = $("ownerActions");
-const visitorActions = $("visitorActions");
-const favoriteButton = $("favoriteButton");
-const editProfilePanel = $("editProfilePanel");
-const manageContentPanel = $("manageContentPanel");
+const ownerActions = document.getElementById("ownerActions");
+const visitorActions = document.getElementById("visitorActions");
+const favoriteButton = document.getElementById("favoriteButton");
 
-const editProfileForm = $("editProfileForm");
-const contentForm = $("contentForm");
+const editProfilePanel = document.getElementById("editProfilePanel");
+const manageContentPanel = document.getElementById("manageContentPanel");
 
-const profilePosts = $("profilePosts");
-const manageContentList = $("manageContentList");
-const editProfileStatus = $("editProfileStatus");
-const contentStatus = $("contentStatus");
+const editProfileForm = document.getElementById("editProfileForm");
+const contentForm = document.getElementById("contentForm");
 
-const avatarInput = $("avatarInput");
-const bannerInput = $("bannerInput");
-const backgroundInput = $("backgroundInput");
-const buttonImageInput = $("buttonImageInput");
-const contentFileInput = $("contentFileInput");
+const profilePosts = document.getElementById("profilePosts");
+const manageContentList = document.getElementById("manageContentList");
+
+const editProfileStatus = document.getElementById("editProfileStatus");
+const contentStatus = document.getElementById("contentStatus");
+
+const avatarInput = document.getElementById("avatarInput");
+const bannerInput = document.getElementById("bannerInput");
+const backgroundInput = document.getElementById("backgroundInput");
+const contentFileInput = document.getElementById("contentFileInput");
 
 const profileFilters = document.querySelectorAll(".profile-filter");
+
 const params = new URLSearchParams(window.location.search);
 const requestedProfileId = params.get("user");
-
-const themeElements = [
-    "pageBackground",
-    "mainDisplay",
-    "topBar",
-    "settingsButton",
-    "profileButton",
-    "videosButton",
-    "postsButton",
-    "imagesButton"
-];
 
 let currentUser = null;
 let profileId = null;
@@ -64,20 +53,6 @@ function showPageMessage(message) {
     pageMessage.textContent = message;
 }
 
-function showContentMessage(message) {
-    profilePosts.replaceChildren();
-
-    const element = document.createElement("p");
-    element.className = "page-message";
-    element.textContent = message;
-
-    profilePosts.appendChild(element);
-}
-
-function setStatus(element, message) {
-    element.textContent = message;
-}
-
 function formatDate(value) {
     if (!value) return "";
 
@@ -92,6 +67,10 @@ function formatDate(value) {
     });
 }
 
+function setStatus(element, message) {
+    element.textContent = message;
+}
+
 function setAvatarShape(shape) {
     const validShapes = ["circle", "square", "star", "octagon"];
     const selected = validShapes.includes(shape) ? shape : "circle";
@@ -101,138 +80,14 @@ function setAvatarShape(shape) {
 }
 
 function setProfileBackground(url) {
-    if (!url) {
+    if (url) {
+        profileContent.style.backgroundImage =
+            `linear-gradient(rgba(8,8,8,.95), rgba(8,8,8,.97)), url("${url}")`;
+        profileContent.style.backgroundSize = "cover";
+        profileContent.style.backgroundPosition = "center";
+        profileContent.style.backgroundAttachment = "fixed";
+    } else {
         profileContent.style.backgroundImage = "none";
-        profileContent.style.backgroundSize = "";
-        profileContent.style.backgroundPosition = "";
-        profileContent.style.backgroundAttachment = "";
-        return;
-    }
-
-    const safeUrl = JSON.stringify(url);
-
-    profileContent.style.backgroundImage =
-        `linear-gradient(rgba(8,8,8,.84), rgba(8,8,8,.94)), url(${safeUrl})`;
-
-    profileContent.style.backgroundSize = "cover";
-    profileContent.style.backgroundPosition = "center";
-    profileContent.style.backgroundAttachment = "fixed";
-}
-
-function setProfileButtonImage(url) {
-    if (!url) {
-        profileContent.style.removeProperty("--profile-button-image");
-        profileContent.classList.remove("has-button-image");
-        return;
-    }
-
-    profileContent.style.setProperty(
-        "--profile-button-image",
-        `url(${JSON.stringify(url)})`
-    );
-
-    profileContent.classList.add("has-button-image");
-}
-
-function applyTheme(theme = {}) {
-    const elements = theme.elements || {};
-
-    const styleTargets = {
-        pageBackground: profilePage,
-        mainDisplay: profileContent.querySelector(".profile-header"),
-        topBar: document.querySelector(".topbar"),
-        settingsButton: $("settingsButton"),
-        profileButton: $("profileButton"),
-        videosButton: document.querySelector('[data-filter="video"]'),
-        postsButton: document.querySelector('[data-filter="post"]'),
-        imagesButton: null
-    };
-
-    themeElements.forEach(key => {
-        const target = styleTargets[key];
-        const settings = elements[key] || {};
-
-        if (!target) return;
-
-        const color = settings.color || "";
-        const image = settings.image_url || "";
-
-        target.style.backgroundColor = color || "";
-
-        target.style.backgroundImage = image
-            ? `url(${JSON.stringify(image)})`
-            : "none";
-
-        if (key === "pageBackground") {
-            target.style.backgroundColor = color || "#080808";
-            target.style.backgroundSize = "cover";
-            target.style.backgroundPosition = "center";
-        }
-
-        if (key === "mainDisplay") {
-            target.style.backgroundColor = color || "#101010";
-            target.style.backgroundSize = "cover";
-            target.style.backgroundPosition = "center";
-        }
-
-        if (key === "topBar") {
-            target.style.backgroundColor = color || "#0d0d0d";
-            target.style.backgroundSize = "cover";
-            target.style.backgroundPosition = "center";
-        }
-
-        if (
-            key === "settingsButton" ||
-            key === "profileButton" ||
-            key === "videosButton" ||
-            key === "postsButton"
-        ) {
-            target.style.backgroundSize = "cover";
-            target.style.backgroundPosition = "center";
-        }
-    });
-
-    const profileTextColor =
-        theme.profileTextColor || theme.avatarTextColor || "#eeeeee";
-
-    profileContent.style.setProperty(
-        "--theme-profile-text-color",
-        profileTextColor
-    );
-
-    profileContent.style.setProperty(
-        "--theme-avatar-text-color",
-        profileTextColor
-    );
-
-    profileContent.style.color = profileTextColor;
-    avatarFallback.style.color = profileTextColor;
-}
-
-function fillThemeForm() {
-    const theme = profileData.profile_theme || {};
-    const elements = theme.elements || {};
-
-    themeElements.forEach(key => {
-        const settings = elements[key] || {};
-
-        const colorInput = $(`themeColor-${key}`);
-        const imageInput = $(`themeImage-${key}`);
-
-        if (colorInput) {
-            colorInput.value = settings.color || "#222222";
-        }
-
-        if (imageInput) {
-            imageInput.value = "";
-        }
-    });
-
-    const avatarTextColorInput = $("avatarTextColorInput");
-
-    if (avatarTextColorInput) {
-        avatarTextColorInput.value =
-            theme.profileTextColor || theme.avatarTextColor || "#eeeeee";
     }
 }
 
@@ -257,8 +112,7 @@ async function uploadFile(file, bucket, folder, maximumSize) {
         ? file.name.split(".").pop().toLowerCase()
         : "file";
 
-    const path =
-        `${currentUser.id}/${folder}/${crypto.randomUUID()}.${extension}`;
+    const path = `${currentUser.id}/${folder}/${crypto.randomUUID()}.${extension}`;
 
     const { error } = await supabaseClient.storage
         .from(bucket)
@@ -286,9 +140,7 @@ function getStoragePath(publicUrl, bucket) {
 
         if (index === -1) return null;
 
-        return decodeURIComponent(
-            url.pathname.slice(index + marker.length)
-        );
+        return decodeURIComponent(url.pathname.slice(index + marker.length));
     } catch {
         return null;
     }
@@ -344,23 +196,17 @@ async function loadProfile() {
 
         profileData = profile;
 
+        await loadRelationships();
         renderProfile();
 
         profileContent.hidden = false;
         pageMessage.hidden = true;
 
-        await loadRelationships();
-
-        if (!isOwner) {
-            updateFavoriteButton();
-        }
-
         await loadContent();
-
     } catch (error) {
         console.error("Profile loading error:", error);
         showPageMessage(
-            `Profile error: ${error.message || JSON.stringify(error)}`
+            "Something went wrong loading your profile. Please refresh and try again."
         );
     }
 }
@@ -397,8 +243,7 @@ function renderProfile() {
 
     if (profileData.banner_url) {
         profileBanner.style.backgroundImage =
-            `url(${JSON.stringify(profileData.banner_url)})`;
-
+            `url("${profileData.banner_url}")`;
         profileBanner.querySelector(".banner-fallback").hidden = true;
     } else {
         profileBanner.style.backgroundImage = "none";
@@ -406,14 +251,14 @@ function renderProfile() {
     }
 
     setProfileBackground(profileData.profile_background);
-    setProfileButtonImage(profileData.profile_buttons?.image_url || "");
-    applyTheme(profileData.profile_theme || {});
 
     ownerActions.hidden = !isOwner;
     visitorActions.hidden = isOwner;
 
     if (!isOwner) {
-        updateFavoriteButton();
+        const isFavorite = favoriteCreators.has(profileId);
+        favoriteButton.textContent = isFavorite ? "Favorited" : "Favorite";
+        favoriteButton.classList.toggle("selected", isFavorite);
     }
 }
 
@@ -447,58 +292,48 @@ async function loadRelationships() {
     }
 }
 
-function updateFavoriteButton() {
-    const selected = favoriteCreators.has(profileId);
-
-    favoriteButton.textContent = selected ? "Favorited" : "Favorite";
-    favoriteButton.classList.toggle("selected", selected);
-}
-
 async function toggleFavorite() {
     if (isOwner) return;
 
     favoriteButton.disabled = true;
 
-    try {
-        if (favoriteCreators.has(profileId)) {
-            const { error } = await supabaseClient
-                .from("follows")
-                .delete()
-                .eq("follower_id", currentUser.id)
-                .eq("following_id", profileId);
+    if (favoriteCreators.has(profileId)) {
+        const { error } = await supabaseClient
+            .from("follows")
+            .delete()
+            .eq("follower_id", currentUser.id)
+            .eq("following_id", profileId);
 
-            if (error) throw error;
-
-            favoriteCreators.delete(profileId);
-        } else {
-            const { error } = await supabaseClient
-                .from("follows")
-                .insert({
-                    follower_id: currentUser.id,
-                    following_id: profileId
-                });
-
-            if (error) throw error;
-
-            favoriteCreators.add(profileId);
+        if (error) {
+            console.error("Unfavorite error:", error);
+            window.alert("Couldn't update favorites.");
+            favoriteButton.disabled = false;
+            return;
         }
 
-        updateFavoriteButton();
+        favoriteCreators.delete(profileId);
+    } else {
+        const { error } = await supabaseClient
+            .from("follows")
+            .insert({
+                follower_id: currentUser.id,
+                following_id: profileId
+            });
 
-    } catch (error) {
-        console.error("Favorite update error:", error);
+        if (error) {
+            console.error("Favorite error:", error);
+            window.alert("Couldn't favorite this creator. Please try again.");
+            favoriteButton.disabled = false;
+            return;
+        }
 
-        window.alert(
-            "Favorite error:\n\n" +
-            "Message: " + (error.message || "Unknown") +
-            "\nCode: " + (error.code || "None") +
-            "\nDetails: " + (error.details || "None") +
-            "\nHint: " + (error.hint || "None")
-        );
-
-    } finally {
-        favoriteButton.disabled = false;
+        favoriteCreators.add(profileId);
     }
+
+    const selected = favoriteCreators.has(profileId);
+    favoriteButton.textContent = selected ? "Favorited" : "Favorite";
+    favoriteButton.classList.toggle("selected", selected);
+    favoriteButton.disabled = false;
 }
 
 async function loadContent() {
@@ -572,6 +407,16 @@ async function loadContent() {
     }
 }
 
+function showContentMessage(message) {
+    profilePosts.replaceChildren();
+
+    const element = document.createElement("p");
+    element.className = "page-message";
+    element.textContent = message;
+
+    profilePosts.appendChild(element);
+}
+
 function renderContent() {
     profilePosts.replaceChildren();
 
@@ -640,9 +485,7 @@ function createPostCard(item) {
     likeButton.textContent =
         `${likedContent.has(item.id) ? "Liked" : "Like"} · ${item.likeCount}`;
 
-    likeButton.addEventListener("click", () => {
-        toggleLike(item, likeButton);
-    });
+    likeButton.addEventListener("click", () => toggleLike(item, likeButton));
 
     const commentButton = document.createElement("button");
     commentButton.className = "post-action-button";
@@ -673,39 +516,44 @@ function createPostCard(item) {
 async function toggleLike(item, button) {
     button.disabled = true;
 
-    try {
-        if (likedContent.has(item.id)) {
-            const { error } = await supabaseClient
-                .from("content_likes")
-                .delete()
-                .eq("content_id", item.id)
-                .eq("user_id", currentUser.id);
+    if (likedContent.has(item.id)) {
+        const { error } = await supabaseClient
+            .from("content_likes")
+            .delete()
+            .eq("content_id", item.id)
+            .eq("user_id", currentUser.id);
 
-            if (error) throw error;
-
-            likedContent.delete(item.id);
-            item.likeCount = Math.max(0, item.likeCount - 1);
-        } else {
-            const { error } = await supabaseClient
-                .from("content_likes")
-                .insert({
-                    content_id: item.id,
-                    user_id: currentUser.id
-                });
-
-            if (error) throw error;
-
-            likedContent.add(item.id);
-            item.likeCount += 1;
+        if (error) {
+            console.error("Unlike error:", error);
+            window.alert("Couldn't remove your like.");
+            button.disabled = false;
+            return;
         }
 
-        button.classList.toggle("selected", likedContent.has(item.id));
-        button.textContent =
-            `${likedContent.has(item.id) ? "Liked" : "Like"} · ${item.likeCount}`;
-    } catch (error) {
-        console.error("Like update error:", error);
-        window.alert("Couldn't update your like.");
+        likedContent.delete(item.id);
+        item.likeCount = Math.max(0, item.likeCount - 1);
+    } else {
+        const { error } = await supabaseClient
+            .from("content_likes")
+            .insert({
+                content_id: item.id,
+                user_id: currentUser.id
+            });
+
+        if (error) {
+            console.error("Like error:", error);
+            window.alert("Couldn't like this content.");
+            button.disabled = false;
+            return;
+        }
+
+        likedContent.add(item.id);
+        item.likeCount += 1;
     }
+
+    button.classList.toggle("selected", likedContent.has(item.id));
+    button.textContent =
+        `${likedContent.has(item.id) ? "Liked" : "Like"} · ${item.likeCount}`;
 
     button.disabled = false;
 }
@@ -729,9 +577,9 @@ async function loadComments(item, section, commentButton) {
         (comments || []).map(comment => comment.user_id).filter(Boolean)
     )];
 
-    const profilesById = {};
+    let profilesById = {};
 
-    if (userIds.length) {
+    if (userIds.length > 0) {
         const { data: profiles } = await supabaseClient
             .from("profiles")
             .select("id, username, display_name")
@@ -822,6 +670,7 @@ async function loadComments(item, section, commentButton) {
         event.preventDefault();
 
         const body = input.value.trim();
+
         if (!body) return;
 
         submit.disabled = true;
@@ -895,9 +744,7 @@ function renderManageList() {
         deleteButton.className = "delete-content-button";
         deleteButton.textContent = "Delete";
 
-        deleteButton.addEventListener("click", () => {
-            deleteContent(item);
-        });
+        deleteButton.addEventListener("click", () => deleteContent(item));
 
         row.append(label, deleteButton);
         manageContentList.appendChild(row);
@@ -929,20 +776,13 @@ async function deleteContent(item) {
 async function saveProfile(event) {
     event.preventDefault();
 
-    const submitButton =
-        editProfileForm.querySelector('button[type="submit"]');
-
+    const submitButton = editProfileForm.querySelector('button[type="submit"]');
     submitButton.disabled = true;
     setStatus(editProfileStatus, "Saving profile...");
 
     let avatarUrl = profileData.avatar_url;
     let bannerUrl = profileData.banner_url;
     let backgroundUrl = profileData.profile_background;
-    let buttonImageUrl = profileData.profile_buttons?.image_url || "";
-
-    const oldTheme = profileData.profile_theme || {};
-    const oldElements = oldTheme.elements || {};
-    const newElements = {};
 
     try {
         if (avatarInput.files[0]) {
@@ -972,58 +812,14 @@ async function saveProfile(event) {
             );
         }
 
-        if (buttonImageInput.files[0]) {
-            buttonImageUrl = await uploadFile(
-                buttonImageInput.files[0],
-                "profile-assets",
-                "button-images",
-                10 * 1024 * 1024
-            );
-        }
-
-        for (const key of themeElements) {
-            const colorInput = $(`themeColor-${key}`);
-            const imageInput = $(`themeImage-${key}`);
-
-            let imageUrl = oldElements[key]?.image_url || "";
-
-            if (imageInput?.files[0]) {
-                imageUrl = await uploadFile(
-                    imageInput.files[0],
-                    "profile-assets",
-                    "profile-theme",
-                    10 * 1024 * 1024
-                );
-            }
-
-            newElements[key] = {
-                color: colorInput?.value || "#222222",
-                image_url: imageUrl
-            };
-        }
-
-        const profileTextColorInput = $("avatarTextColorInput");
-        const profileTextColor = profileTextColorInput?.value || "#eeeeee";
-
-        const newTheme = {
-            elements: newElements,
-            profileTextColor,
-            avatarTextColor: profileTextColor
-        };
-
         const updates = {
-            display_name: $("displayNameInput").value.trim(),
-            pronouns: $("pronounsInput").value.trim(),
-            description: $("descriptionInput").value.trim(),
+            display_name: document.getElementById("displayNameInput").value.trim(),
+            pronouns: document.getElementById("pronounsInput").value.trim(),
+            description: document.getElementById("descriptionInput").value.trim(),
             avatar_url: avatarUrl,
             banner_url: bannerUrl,
             profile_background: backgroundUrl,
-            avatar_shape: $("avatarShapeInput").value,
-            profile_buttons: {
-                ...(profileData.profile_buttons || {}),
-                image_url: buttonImageUrl
-            },
-            profile_theme: newTheme,
+            avatar_shape: document.getElementById("avatarShapeInput").value,
             updated_at: new Date().toISOString()
         };
 
@@ -1039,7 +835,6 @@ async function saveProfile(event) {
         const oldAvatar = profileData.avatar_url;
         const oldBanner = profileData.banner_url;
         const oldBackground = profileData.profile_background;
-        const oldButtonImage = profileData.profile_buttons?.image_url || "";
 
         profileData = data;
 
@@ -1055,25 +850,11 @@ async function saveProfile(event) {
             await removeStorageFile(oldBackground, "profile-assets");
         }
 
-        if (oldButtonImage && oldButtonImage !== buttonImageUrl) {
-            await removeStorageFile(oldButtonImage, "profile-assets");
-        }
-
-        for (const key of themeElements) {
-            const oldImage = oldElements[key]?.image_url || "";
-            const newImage = newElements[key]?.image_url || "";
-
-            if (oldImage && oldImage !== newImage) {
-                await removeStorageFile(oldImage, "profile-assets");
-            }
-        }
-
         renderProfile();
         setStatus(editProfileStatus, "Your profile has been saved.");
 
         editProfileForm.reset();
         fillProfileForm();
-
     } catch (error) {
         console.error("Profile save error:", error);
         setStatus(
@@ -1086,27 +867,25 @@ async function saveProfile(event) {
 }
 
 function fillProfileForm() {
-    $("displayNameInput").value = profileData.display_name || "";
-    $("pronounsInput").value = profileData.pronouns || "";
-    $("descriptionInput").value = profileData.description || "";
-    $("avatarShapeInput").value = profileData.avatar_shape || "circle";
+    document.getElementById("displayNameInput").value =
+        profileData.display_name || "";
 
-    avatarInput.value = "";
-    bannerInput.value = "";
-    backgroundInput.value = "";
-    buttonImageInput.value = "";
+    document.getElementById("pronounsInput").value =
+        profileData.pronouns || "";
 
-    fillThemeForm();
+    document.getElementById("descriptionInput").value =
+        profileData.description || "";
+
+    document.getElementById("avatarShapeInput").value =
+        profileData.avatar_shape || "circle";
 }
 
 async function publishContent(event) {
     event.preventDefault();
 
-    const submitButton =
-        contentForm.querySelector('button[type="submit"]');
-
-    const type = $("contentTypeInput").value;
-    const body = $("contentBodyInput").value.trim();
+    const submitButton = contentForm.querySelector('button[type="submit"]');
+    const type = document.getElementById("contentTypeInput").value;
+    const body = document.getElementById("contentBodyInput").value.trim();
     const file = contentFileInput.files[0];
 
     if (!body && !file) {
@@ -1157,7 +936,6 @@ async function publishContent(event) {
         setStatus(contentStatus, "Your content has been published!");
 
         await loadContent();
-
     } catch (error) {
         console.error("Content publishing error:", error);
         setStatus(
@@ -1176,27 +954,26 @@ function togglePanel(panel) {
     manageContentPanel.hidden = true;
 
     panel.hidden = !willOpen;
+
+    if (willOpen) {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
 }
 
-$("homeButton").addEventListener("click", () => {
+document.getElementById("homeButton").addEventListener("click", () => {
     window.location.href = "../home/home.html";
 });
 
-$("profileButton").addEventListener("click", () => {
+document.getElementById("profileButton").addEventListener("click", () => {
     window.location.href = "profile.html";
 });
 
-$("settingsButton").addEventListener("click", () => {
+document.getElementById("settingsButton").addEventListener("click", () => {
     window.location.href = "../settings/settings.html";
 });
 
-$("shopButton").addEventListener("click", () => {
-    window.alert("The Cosmetics Shop is still being built!");
-});
-
-$("logoutButton").addEventListener("click", async () => {
-    const button = $("logoutButton");
-
+document.getElementById("logoutButton").addEventListener("click", async () => {
+    const button = document.getElementById("logoutButton");
     button.disabled = true;
     button.textContent = "Logging out...";
 
@@ -1212,12 +989,12 @@ $("logoutButton").addEventListener("click", async () => {
     window.location.replace("../index.html");
 });
 
-$("editProfileButton").addEventListener("click", () => {
+document.getElementById("editProfileButton").addEventListener("click", () => {
     fillProfileForm();
     togglePanel(editProfilePanel);
 });
 
-$("manageContentButton").addEventListener("click", () => {
+document.getElementById("manageContentButton").addEventListener("click", () => {
     togglePanel(manageContentPanel);
 });
 
@@ -1225,7 +1002,7 @@ favoriteButton.addEventListener("click", toggleFavorite);
 
 document.querySelectorAll("[data-close]").forEach(button => {
     button.addEventListener("click", () => {
-        $(button.dataset.close).hidden = true;
+        document.getElementById(button.dataset.close).hidden = true;
     });
 });
 

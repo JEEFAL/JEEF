@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JEEF — Profile</title>
-    <link rel="stylesheet" href="profile.css?v=20">
+    <link rel="stylesheet" href="profile.css?v=21">
 </head>
 <body>
     <header class="topbar">
@@ -14,12 +14,11 @@
             <button id="homeButton">Home</button>
             <button id="profileButton">Profile</button>
             <button id="settingsButton">Settings</button>
-            <button id="shopButton" hidden></button>
             <button id="logoutButton">Log out</button>
         </nav>
     </header>
 
-    <main class="profile-page" id="profilePage">
+    <main class="profile-page">
         <div id="pageMessage" class="page-message">Loading profile...</div>
 
         <section id="profileContent" hidden>
@@ -85,10 +84,7 @@
                         <label for="backgroundInput">Profile background</label>
                         <input id="backgroundInput" type="file" accept="image/*">
 
-                        <label for="buttonImageInput">Profile button image</label>
-                        <input id="buttonImageInput" type="file" accept="image/*">
-
-                        <p class="upload-note">Profile images can be up to 10 MB.</p>
+                        <p class="upload-note">Images can be up to 10 MB each.</p>
                     </div>
 
                     <div class="form-section">
@@ -100,84 +96,6 @@
                             <option value="star">Star</option>
                             <option value="octagon">Octagon</option>
                         </select>
-                    </div>
-
-                    <div class="form-section customization-section">
-                        <h3>Profile appearance</h3>
-                        <p class="section-description">Change the colors and images used around your profile.</p>
-
-                        <div class="theme-grid">
-                            <div class="theme-item">
-                                <h4>Page background</h4>
-                                <label for="themeColor-pageBackground">Color</label>
-                                <input type="color" id="themeColor-pageBackground" value="#080808">
-                                <label for="themeImage-pageBackground">Image</label>
-                                <input type="file" id="themeImage-pageBackground" accept="image/*">
-                            </div>
-
-                            <div class="theme-item">
-                                <h4>Main display</h4>
-                                <label for="themeColor-mainDisplay">Color</label>
-                                <input type="color" id="themeColor-mainDisplay" value="#101010">
-                                <label for="themeImage-mainDisplay">Image</label>
-                                <input type="file" id="themeImage-mainDisplay" accept="image/*">
-                            </div>
-
-                            <div class="theme-item">
-                                <h4>Top bar</h4>
-                                <label for="themeColor-topBar">Color</label>
-                                <input type="color" id="themeColor-topBar" value="#0d0d0d">
-                                <label for="themeImage-topBar">Image</label>
-                                <input type="file" id="themeImage-topBar" accept="image/*">
-                            </div>
-
-                            <div class="theme-item">
-                                <h4>Settings button</h4>
-                                <label for="themeColor-settingsButton">Color</label>
-                                <input type="color" id="themeColor-settingsButton" value="#222222">
-                                <label for="themeImage-settingsButton">Image</label>
-                                <input type="file" id="themeImage-settingsButton" accept="image/*">
-                            </div>
-
-                            <div class="theme-item">
-                                <h4>Profile button</h4>
-                                <label for="themeColor-profileButton">Color</label>
-                                <input type="color" id="themeColor-profileButton" value="#222222">
-                                <label for="themeImage-profileButton">Image</label>
-                                <input type="file" id="themeImage-profileButton" accept="image/*">
-                            </div>
-
-                            <div class="theme-item">
-                                <h4>Videos button</h4>
-                                <label for="themeColor-videosButton">Color</label>
-                                <input type="color" id="themeColor-videosButton" value="#222222">
-                                <label for="themeImage-videosButton">Image</label>
-                                <input type="file" id="themeImage-videosButton" accept="image/*">
-                            </div>
-
-                            <div class="theme-item">
-                                <h4>Posts button</h4>
-                                <label for="themeColor-postsButton">Color</label>
-                                <input type="color" id="themeColor-postsButton" value="#222222">
-                                <label for="themeImage-postsButton">Image</label>
-                                <input type="file" id="themeImage-postsButton" accept="image/*">
-                            </div>
-
-                            <div class="theme-item">
-                                <h4>Images button</h4>
-                                <label for="themeColor-imagesButton">Color</label>
-                                <input type="color" id="themeColor-imagesButton" value="#222222">
-                                <label for="themeImage-imagesButton">Image</label>
-                                <input type="file" id="themeImage-imagesButton" accept="image/*">
-                            </div>
-                        </div>
-
-                        <div class="avatar-text-customization">
-                            <h4>Profile text color</h4>
-                            <p class="section-description">Choose the color used for text across your profile.</p>
-                            <label for="avatarTextColorInput">Text color</label>
-                            <input type="color" id="avatarTextColorInput" value="#eeeeee">
-                        </div>
                     </div>
 
                     <button class="primary-button save-button" type="submit">Save profile</button>
@@ -246,6 +164,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="/JEEF/js/supabase.js?v=12"></script>
-    <script src="/JEEF/profile/profile.js?v=13"></script>
+    <script src="/JEEF/profile/profile.js?v=21"></script>
 </body>
 </html>

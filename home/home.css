@@ -1,4 +1,4 @@
-:root {
+ :root {
     --page: #101010;
     --panel: #191919;
     --panel-alt: #222222;
@@ -9,7 +9,9 @@
     --button-text: #111111;
 }
 
-* {
+*,
+*::before,
+*::after {
     box-sizing: border-box;
     border-radius: 0 !important;
 }
@@ -49,6 +51,7 @@ button:disabled {
 }
 
 .topbar {
+    width: 100%;
     min-height: 76px;
     padding: 0 5%;
     display: flex;
@@ -102,16 +105,27 @@ button:disabled {
 }
 
 .home-layout {
-    width: min(1450px, 92%);
-    margin: 42px auto;
+    width: min(1600px, 94%);
+    margin: 38px auto;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 290px;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-areas: "feed sidebar";
     align-items: start;
-    gap: 24px;
+    gap: 25px;
 }
 
 .feed-section {
+    grid-area: feed;
     min-width: 0;
+    width: 100%;
+}
+
+.side-panel {
+    grid-area: sidebar;
+    width: 100%;
+    min-width: 0;
+    position: sticky;
+    top: 20px;
 }
 
 .feed-heading {
@@ -133,7 +147,7 @@ button:disabled {
 
 .feed-heading h1 {
     margin: 0;
-    font-size: clamp(25px, 4vw, 36px);
+    font-size: clamp(27px, 3vw, 38px);
     font-weight: 600;
     letter-spacing: -1px;
 }
@@ -149,7 +163,8 @@ button:disabled {
 }
 
 .feed-display {
-    min-height: 600px;
+    width: 100%;
+    min-height: 650px;
     padding: 25px;
     background: var(--panel);
     border: 1px solid var(--border);
@@ -207,16 +222,17 @@ button:disabled {
 }
 
 .feed-container {
+    width: 100%;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-    gap: 18px;
+    gap: 20px;
     padding-top: 22px;
 }
 
 .feed-message {
     grid-column: 1 / -1;
-    padding: 45px 15px;
+    padding: 55px 20px;
     color: var(--muted);
     text-align: center;
     line-height: 1.6;
@@ -280,7 +296,7 @@ button:disabled {
 .feed-media {
     display: block;
     width: 100%;
-    max-height: 520px;
+    max-height: 560px;
     object-fit: contain;
     background: #090909;
 }
@@ -409,8 +425,6 @@ button:disabled {
 }
 
 .side-panel {
-    position: sticky;
-    top: 20px;
     padding: 23px;
     background: var(--panel);
     border: 1px solid var(--border);
@@ -583,11 +597,10 @@ button:disabled {
     margin-top: 8px;
 }
 
-@media (max-width: 950px) {
+@media (max-width: 850px) {
     .home-layout {
-        grid-template-columns: minmax(0, 1fr) 250px;
-        width: 95%;
-        gap: 15px;
+        grid-template-columns: minmax(0, 1fr) 245px;
+        gap: 16px;
     }
 
     .feed-display {
@@ -597,9 +610,13 @@ button:disabled {
     .side-panel {
         padding: 18px;
     }
+
+    .feed-container {
+        grid-template-columns: 1fr;
+    }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 650px) {
     .topbar {
         min-height: 65px;
         padding: 0 4%;
@@ -620,10 +637,11 @@ button:disabled {
     }
 
     .home-layout {
-        display: flex;
-        flex-direction: column;
         width: 94%;
         margin: 25px auto;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
     }
 
     .feed-section,
@@ -633,7 +651,7 @@ button:disabled {
 
     .side-panel {
         position: static;
-        order: -1;
+        order: 0;
     }
 
     .feed-heading {
@@ -643,17 +661,9 @@ button:disabled {
     .feed-heading h1 {
         font-size: 27px;
     }
-
-    .feed-display {
-        padding: 15px;
-    }
 }
 
-@media (max-width: 520px) {
-    .feed-container {
-        grid-template-columns: 1fr;
-    }
-
+@media (max-width: 500px) {
     .feed-toolbar {
         align-items: flex-start;
         flex-direction: column;

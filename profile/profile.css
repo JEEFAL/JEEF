@@ -1,4 +1,3 @@
-
 :root {
     --page: #0c0c0c;
     --panel: #151515;
@@ -973,3 +972,283 @@ button:disabled {
         width: 100%;
     }
 }
+
+ 
+.profile-post {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: #121212;
+    border: 1px solid #353535;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.profile-post:hover {
+    background: #181818;
+    border-color: #777777;
+}
+
+.profile-post::before {
+    display: block;
+    width: 100%;
+    height: 3px;
+    content: "";
+    background: #454545;
+}
+
+.profile-post:has(video.post-media)::before {
+    background: #b0b0b0;
+}
+
+.profile-post:has(img.post-media)::before {
+    background: #686868;
+}
+
+.post-body {
+    padding: 17px 18px;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.post-media {
+    width: 100%;
+    display: block;
+    margin: 0;
+    background-color: #090909;
+    border-top: 1px solid #292929;
+    border-bottom: 1px solid #292929;
+}
+
+img.post-media {
+    max-height: 680px;
+    object-fit: contain;
+}
+
+video.post-media {
+    max-height: 680px;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+    background: #050505;
+}
+
+.profile-post:has(video.post-media) .post-meta::before {
+    content: "VIDEO";
+    color: #dedede;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-right: auto;
+}
+
+.profile-post:has(img.post-media) .post-meta::before {
+    content: "IMAGE";
+    color: #999999;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-right: auto;
+}
+
+.post-meta {
+    align-items: center;
+    min-height: 42px;
+    padding: 10px 15px;
+}
+
+.post-actions {
+    padding: 10px 15px 14px;
+    gap: 8px;
+}
+
+.post-action-button {
+    min-width: 88px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.post-comments {
+    border-top: 1px solid #383838;
+}
+
+.comment-item {
+    border-left: 2px solid #555555;
+}
+
+.profile-post:first-child:nth-last-child(n + 2) {
+    border-color: #505050;
+}
+
+.profile-post:first-child:nth-last-child(n + 2)::before {
+    height: 4px;
+    background: #dedede;
+}
+
+.profile-post:first-child:nth-last-child(n + 2) .post-body {
+    padding: 21px 22px;
+    font-size: 14px;
+}
+
+@media (max-width: 850px) {
+    .creator-layout {
+        grid-template-columns: 205px minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .creator-sidebar {
+        padding-right: 13px;
+    }
+
+    .profile-posts {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-post:first-child:nth-last-child(n + 2) {
+        grid-column: auto;
+    }
+
+    .profile-post:first-child:nth-last-child(n + 2) .post-body {
+        padding: 17px 18px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 650px) {
+    .profile-page {
+        width: 100%;
+        margin: 0 auto 35px;
+    }
+
+    #profileContent {
+        padding: 0 12px 18px;
+        border-left: 0;
+        border-right: 0;
+    }
+
+    .profile-banner {
+        height: 180px;
+    }
+
+    .creator-layout {
+        grid-template-columns: 1fr;
+        gap: 22px;
+    }
+
+    .creator-sidebar {
+        padding: 0 0 20px;
+        border-right: 0;
+        border-bottom: 1px solid #414141;
+    }
+
+    .identity-block {
+        display: grid;
+        grid-template-columns: 94px minmax(0, 1fr);
+        align-items: center;
+        gap: 15px;
+    }
+
+    .avatar-frame {
+        width: 94px;
+        height: 94px;
+        padding: 4px;
+    }
+
+    .identity-copy h1 {
+        font-size: 25px;
+        overflow-wrap: anywhere;
+    }
+
+    .profile-description {
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    .welcome-strip {
+        min-height: 85px;
+        padding: 15px;
+    }
+
+    .welcome-strip h2 {
+        font-size: 18px;
+    }
+
+    .gallery-section {
+        margin-top: 22px;
+    }
+
+    .gallery-heading {
+        align-items: flex-start;
+    }
+
+    .gallery-heading h2 {
+        font-size: 34px;
+    }
+
+    .gallery-toolbar {
+        gap: 10px;
+    }
+
+    .profile-filters {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .profile-filter {
+        padding: 8px 5px;
+        text-align: center;
+    }
+
+    .profile-posts {
+        gap: 12px;
+        padding-top: 12px;
+    }
+
+    .post-media,
+    img.post-media,
+    video.post-media {
+        max-height: 460px;
+    }
+
+    .post-body {
+        padding: 14px;
+    }
+
+    .post-meta,
+    .post-actions {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .profile-panel {
+        padding: 14px;
+    }
+}
+
+@media (max-width: 390px) {
+    .identity-block {
+        grid-template-columns: 78px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .avatar-frame {
+        width: 78px;
+        height: 78px;
+    }
+
+    .identity-copy h1 {
+        font-size: 22px;
+    }
+
+    .gallery-heading h2 {
+        font-size: 29px;
+    }
+
+    .post-action-button {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .welcome-mark {
+        font-size: 10px;
+    }
+}
+

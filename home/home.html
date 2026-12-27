@@ -3,137 +3,133 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#101010">
     <title>JEEF — Home</title>
-    <link rel="stylesheet" href="home.css?v=11">
+    <link rel="stylesheet" href="home.css?v=12">
 </head>
 <body>
     <header class="topbar">
-        <a class="logo" href="home.html">JEEF<span>.</span></a>
+        <a href="home.html" class="logo">JEEF</a>
 
         <div class="top-actions">
             <button id="profileButton">Profile</button>
             <button id="settingsButton">Settings</button>
-            <button id="logoutButton" class="quiet-button">Log out</button>
+            <button id="logoutButton">Log out</button>
         </div>
     </header>
 
     <main class="home-layout">
-        <aside class="side-panel">
-            <div class="side-intro">
-                <span class="eyebrow">YOUR SPACE</span>
-                <h2>Explore</h2>
-                <p>A place for all the things you create.</p>
+        <section class="feed-section">
+            <div class="feed-heading">
+                <div>
+                    <p class="eyebrow">YOUR CREATIVE SPACE</p>
+                    <h1>What's everyone making?</h1>
+                    <p id="welcomeMessage" class="welcome-message">Take a look around.</p>
+                </div>
+
+                <button id="refreshButton" class="secondary-button">Refresh</button>
             </div>
 
-            <div class="side-links">
-                <button class="side-link active" id="homeFeedButton">
-                    <span>Home feed</span>
-                    <span class="side-arrow">↗</span>
-                </button>
+            <div class="feed-display">
+                <div class="feed-toolbar">
+                    <div>
+                        <p class="eyebrow">THE COMMUNITY</p>
+                        <h2>Recent posts</h2>
+                    </div>
 
-                <button class="side-link" id="favoritesButton">
-                    <span>Favorite creators</span>
-                    <span class="side-arrow">↗</span>
-                </button>
+                    <button id="createButton" class="create-button">Create a post</button>
+                </div>
+
+                <div class="feed-options">
+                    <button class="feed-filter active" data-filter="all">Everything</button>
+                    <button class="feed-filter" data-filter="post">Posts</button>
+                    <button class="feed-filter" data-filter="video">Videos</button>
+                </div>
+
+                <div id="feedContainer" class="feed-container">
+                    <p class="feed-message">Loading the feed...</p>
+                </div>
+            </div>
+        </section>
+
+        <aside class="side-panel">
+            <div class="side-heading">
+                <p class="eyebrow">YOUR JEEF</p>
+                <h2>Good to have you here.</h2>
+                <p class="side-description">
+                    A place to share what you make and see what others are working on.
+                </p>
             </div>
 
             <div class="side-divider"></div>
 
-            <div class="account-section">
-                <span class="eyebrow">SIGNED IN AS</span>
-                <p id="username">Loading...</p>
+            <div class="side-links">
+                <p class="option-label">YOUR SPACE</p>
+                <button id="homeButton" class="side-link active">Home</button>
+                <button id="favoritesButton" class="side-link">Your favorites</button>
+            </div>
+
+            <div class="side-divider"></div>
+
+            <div class="account-area">
+                <p class="option-label">SIGNED IN AS</p>
+                <p id="username" class="account-username">Loading...</p>
             </div>
 
             <section id="favoritesPanel" class="favorites-panel" hidden>
                 <div class="favorites-heading">
-                    <div>
-                        <span class="eyebrow">YOUR PEOPLE</span>
-                        <h3>Favorite creators</h3>
-                    </div>
-                    <button id="closeFavoritesButton" class="icon-button" aria-label="Close favorites">×</button>
+                    <h3>Your favorites</h3>
+                    <button id="closeFavoritesButton" class="close-button">Close</button>
                 </div>
-                <div id="favoritesList">
-                    <p class="small-message">Loading favorites...</p>
+                <div id="favoritesList" class="favorites-list">
+                    <p class="small-message">Loading your favorites...</p>
                 </div>
             </section>
         </aside>
-
-        <section class="feed-section">
-            <div class="welcome-area">
-                <div>
-                    <span class="eyebrow">A LITTLE SPACE TO CREATE</span>
-                    <h1>Make yourself at home.</h1>
-                    <p id="welcomeMessage">See what everyone has been creating.</p>
-                </div>
-
-                <button id="createButton" class="create-button">
-                    <span class="create-plus">+</span>
-                    Create something
-                </button>
-            </div>
-
-            <div class="feed-toolbar">
-                <div class="feed-heading">
-                    <div>
-                        <span class="eyebrow">THE COMMUNITY</span>
-                        <h2>Fresh creations</h2>
-                    </div>
-                </div>
-
-                <button id="refreshButton" class="refresh-button">Refresh</button>
-            </div>
-
-            <div class="feed-filters">
-                <button class="feed-filter active" data-filter="all">Everything</button>
-                <button class="feed-filter" data-filter="post">Posts</button>
-                <button class="feed-filter" data-filter="video">Videos</button>
-            </div>
-
-            <div id="feedContainer" class="feed-container">
-                <div class="feed-message">Loading the feed...</div>
-            </div>
-        </section>
     </main>
 
     <div id="createModal" class="modal-backdrop" hidden>
         <section class="create-modal" role="dialog" aria-modal="true" aria-labelledby="createTitle">
             <div class="modal-heading">
                 <div>
-                    <span class="eyebrow">YOUR NEXT CREATION</span>
-                    <h2 id="createTitle">Share something.</h2>
-                    <p>It doesn't have to be perfect. Just make it yours.</p>
+                    <p class="eyebrow">SHARE WITH JEEF</p>
+                    <h2 id="createTitle">Create a post</h2>
                 </div>
-                <button id="closeCreateButton" class="icon-button" aria-label="Close create window">×</button>
+                <button id="closeCreateButton" class="close-button">Close</button>
             </div>
 
             <form id="createForm">
                 <label for="createType">What are you sharing?</label>
                 <select id="createType">
-                    <option value="post">Post or artwork</option>
+                    <option value="post">Image post</option>
                     <option value="video">Video</option>
                 </select>
 
-                <label for="createBody">Add a little context</label>
-                <textarea id="createBody" rows="5" maxlength="10000" placeholder="Tell everyone about what you made..."></textarea>
+                <label for="createBody">Add a caption</label>
+                <textarea
+                    id="createBody"
+                    rows="5"
+                    maxlength="10000"
+                    placeholder="Tell us a little about what you made..."
+                ></textarea>
 
-                <label for="createFile">Add an image or video</label>
+                <label for="createFile">Choose a file</label>
                 <input id="createFile" type="file" accept="image/*">
 
-                <p id="uploadNote" class="upload-note">Images: 10 MB maximum. You can also share a text-only post.</p>
+                <p id="createFileNote" class="form-note">
+                    Images can be up to 10 MB.
+                </p>
 
-                <div class="modal-actions">
-                    <button type="button" id="cancelCreateButton" class="secondary-button">Cancel</button>
-                    <button type="submit" id="publishButton" class="primary-button">Share creation</button>
-                </div>
+                <p id="createStatus" class="form-status"></p>
 
-                <p id="createStatus" class="form-status" role="status"></p>
+                <button id="publishButton" class="create-button" type="submit">
+                    Publish post
+                </button>
             </form>
         </section>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="../js/supabase.js?v=3"></script>
-    <script src="home.js?v=11"></script>
+    <script src="../js/supabase.js?v=12"></script>
+    <script src="home.js?v=12"></script>
 </body>
 </html>

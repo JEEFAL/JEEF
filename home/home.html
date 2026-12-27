@@ -3,81 +3,137 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101010">
     <title>JEEF — Home</title>
-    <link rel="stylesheet" href="home.css">
+    <link rel="stylesheet" href="home.css?v=11">
 </head>
 <body>
     <header class="topbar">
-        <a href="home.html" class="logo">JEEF</a>
+        <a class="logo" href="home.html">JEEF<span>.</span></a>
 
-        <nav class="top-actions">
+        <div class="top-actions">
             <button id="profileButton">Profile</button>
             <button id="settingsButton">Settings</button>
-            <button id="shopButton">Cosmetics Shop</button>
-            <button id="logoutButton">Log out</button>
-        </nav>
+            <button id="logoutButton" class="quiet-button">Log out</button>
+        </div>
     </header>
 
     <main class="home-layout">
-        <section class="feed-section">
-            <div class="feed-heading">
-                <div>
-                    <p class="eyebrow">Come hangout</p>
-                    <h1>Home</h1>
-                    <p id="welcomeMessage">Welcome back.</p>
-                </div>
-
-                <button id="refreshButton" class="refresh-button">Refresh</button>
-            </div>
-
-            <div class="feed-display">
-                <div id="feedContainer">
-                    <div class="feed-message">Loading the feed...</div>
-                </div>
-            </div>
-        </section>
-
         <aside class="side-panel">
-            <div class="side-heading">
-                <p class="eyebrow">lol</p>
+            <div class="side-intro">
+                <span class="eyebrow">YOUR SPACE</span>
                 <h2>Explore</h2>
+                <p>A place for all the things you create.</p>
             </div>
 
-            <div class="feed-options">
-                <p class="option-label">FEED</p>
-                <button class="feed-filter active" data-filter="all">Everything</button>
-                <button class="feed-filter" data-filter="post">Posts</button>
-                <button class="feed-filter" data-filter="video">Videos</button>
+            <div class="side-links">
+                <button class="side-link active" id="homeFeedButton">
+                    <span>Home feed</span>
+                    <span class="side-arrow">↗</span>
+                </button>
+
+                <button class="side-link" id="favoritesButton">
+                    <span>Favorite creators</span>
+                    <span class="side-arrow">↗</span>
+                </button>
             </div>
 
             <div class="side-divider"></div>
 
-            <div class="side-links">
-                <p class="option-label">Your Favs</p>
-                <button id="favoritesButton">Favorite Creators</button>
+            <div class="account-section">
+                <span class="eyebrow">SIGNED IN AS</span>
+                <p id="username">Loading...</p>
             </div>
 
             <section id="favoritesPanel" class="favorites-panel" hidden>
                 <div class="favorites-heading">
-                    <h3>Favorite Creators</h3>
-                    <button id="closeFavoritesButton" class="close-button" aria-label="Close favorites">×</button>
+                    <div>
+                        <span class="eyebrow">YOUR PEOPLE</span>
+                        <h3>Favorite creators</h3>
+                    </div>
+                    <button id="closeFavoritesButton" class="icon-button" aria-label="Close favorites">×</button>
                 </div>
                 <div id="favoritesList">
                     <p class="small-message">Loading favorites...</p>
                 </div>
             </section>
-
-            <div class="side-divider"></div>
-
-            <div class="account-panel">
-                <p class="option-label">SIGNED IN AS</p>
-                <p id="username">Loading...</p>
-            </div>
         </aside>
+
+        <section class="feed-section">
+            <div class="welcome-area">
+                <div>
+                    <span class="eyebrow">A LITTLE SPACE TO CREATE</span>
+                    <h1>Make yourself at home.</h1>
+                    <p id="welcomeMessage">See what everyone has been creating.</p>
+                </div>
+
+                <button id="createButton" class="create-button">
+                    <span class="create-plus">+</span>
+                    Create something
+                </button>
+            </div>
+
+            <div class="feed-toolbar">
+                <div class="feed-heading">
+                    <div>
+                        <span class="eyebrow">THE COMMUNITY</span>
+                        <h2>Fresh creations</h2>
+                    </div>
+                </div>
+
+                <button id="refreshButton" class="refresh-button">Refresh</button>
+            </div>
+
+            <div class="feed-filters">
+                <button class="feed-filter active" data-filter="all">Everything</button>
+                <button class="feed-filter" data-filter="post">Posts</button>
+                <button class="feed-filter" data-filter="video">Videos</button>
+            </div>
+
+            <div id="feedContainer" class="feed-container">
+                <div class="feed-message">Loading the feed...</div>
+            </div>
+        </section>
     </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../js/supabase.js"></script>
-<script src="home.js?v=10"></script>
+    <div id="createModal" class="modal-backdrop" hidden>
+        <section class="create-modal" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+            <div class="modal-heading">
+                <div>
+                    <span class="eyebrow">YOUR NEXT CREATION</span>
+                    <h2 id="createTitle">Share something.</h2>
+                    <p>It doesn't have to be perfect. Just make it yours.</p>
+                </div>
+                <button id="closeCreateButton" class="icon-button" aria-label="Close create window">×</button>
+            </div>
+
+            <form id="createForm">
+                <label for="createType">What are you sharing?</label>
+                <select id="createType">
+                    <option value="post">Post or artwork</option>
+                    <option value="video">Video</option>
+                </select>
+
+                <label for="createBody">Add a little context</label>
+                <textarea id="createBody" rows="5" maxlength="10000" placeholder="Tell everyone about what you made..."></textarea>
+
+                <label for="createFile">Add an image or video</label>
+                <input id="createFile" type="file" accept="image/*">
+
+                <p id="uploadNote" class="upload-note">Images: 10 MB maximum. You can also share a text-only post.</p>
+
+                <div class="modal-actions">
+                    <button type="button" id="cancelCreateButton" class="secondary-button">Cancel</button>
+                    <button type="submit" id="publishButton" class="primary-button">Share creation</button>
+                </div>
+
+                <p id="createStatus" class="form-status" role="status"></p>
+            </form>
+        </section>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/supabase.js?v=3"></script>
+    <script src="home.js?v=11"></script>
 </body>
 </html>

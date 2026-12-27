@@ -4,17 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JEEF — Home</title>
-    <link rel="stylesheet" href="home.css?v=12">
+    <link rel="stylesheet" href="home.css?v=20">
 </head>
 <body>
     <header class="topbar">
         <a href="home.html" class="logo">JEEF</a>
-
-        <div class="top-actions">
+        <nav class="top-actions">
             <button id="profileButton">Profile</button>
             <button id="settingsButton">Settings</button>
             <button id="logoutButton">Log out</button>
-        </div>
+        </nav>
     </header>
 
     <main class="home-layout">
@@ -25,17 +24,15 @@
                     <h1>What's everyone making?</h1>
                     <p id="welcomeMessage" class="welcome-message">Take a look around.</p>
                 </div>
-
                 <button id="refreshButton" class="secondary-button">Refresh</button>
             </div>
 
-            <div class="feed-display">
+            <section class="feed-display">
                 <div class="feed-toolbar">
                     <div>
                         <p class="eyebrow">THE COMMUNITY</p>
                         <h2>Recent posts</h2>
                     </div>
-
                     <button id="createButton" class="create-button">Create a post</button>
                 </div>
 
@@ -46,9 +43,9 @@
                 </div>
 
                 <div id="feedContainer" class="feed-container">
-                    <p class="feed-message">Loading the feed...</p>
+                    <p class="feed-message">Loading recent posts...</p>
                 </div>
-            </div>
+            </section>
         </section>
 
         <aside class="side-panel">
@@ -56,7 +53,7 @@
                 <p class="eyebrow">YOUR JEEF</p>
                 <h2>Good to have you here.</h2>
                 <p class="side-description">
-                    A place to share what you make and see what others are working on.
+                    Share what you make, find new things to enjoy, and see what everyone is working on.
                 </p>
             </div>
 
@@ -104,32 +101,23 @@
                     <option value="video">Video</option>
                 </select>
 
-                <label for="createBody">Add a caption</label>
-                <textarea
-                    id="createBody"
-                    rows="5"
-                    maxlength="10000"
-                    placeholder="Tell us a little about what you made..."
-                ></textarea>
+                <label for="createBody">Caption</label>
+                <textarea id="createBody" rows="5" maxlength="10000"
+                    placeholder="What's the story behind your creation?"></textarea>
 
                 <label for="createFile">Choose a file</label>
                 <input id="createFile" type="file" accept="image/*">
 
-                <p id="createFileNote" class="form-note">
-                    Images can be up to 10 MB.
-                </p>
-
+                <p id="createFileNote" class="form-note">Images can be up to 10 MB.</p>
                 <p id="createStatus" class="form-status"></p>
 
-                <button id="publishButton" class="create-button" type="submit">
-                    Publish post
-                </button>
+                <button id="publishButton" class="create-button" type="submit">Publish post</button>
             </form>
         </section>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="../js/supabase.js?v=12"></script>
-    <script src="home.js?v=12"></script>
+    <script src="../js/supabase.js?v=20"></script>
+    <script src="home.js?v=20"></script>
 </body>
 </html>

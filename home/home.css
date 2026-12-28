@@ -847,3 +847,11 @@ button:disabled {
         flex-direction: column;
     }
 }
+
+.notifications-panel[hidden] {
+    display: none !important;
+}
+
+.notifications-panel:not([hidden]) {
+    display: block !important;
+}

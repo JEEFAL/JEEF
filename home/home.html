@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JEEF — Home</title>
-    <link rel="stylesheet" href="home.css?v=20">
+    <link rel="stylesheet" href="home.css?v=21">
 </head>
 <body>
     <header class="topbar">
@@ -12,8 +12,31 @@
         <nav class="top-actions">
             <button id="profileButton">Profile</button>
             <button id="settingsButton">Settings</button>
+            <button id="notificationsButton" aria-expanded="false" aria-controls="notificationsPanel">
+                Notifications
+                <span id="notificationCount" class="notification-count" hidden>0</span>
+            </button>
             <button id="logoutButton">Log out</button>
         </nav>
+
+        <section id="notificationsPanel" class="notifications-panel" hidden>
+            <div class="notifications-heading">
+                <div>
+                    <p class="eyebrow">YOUR ACTIVITY</p>
+                    <h2>Notifications</h2>
+                </div>
+                <button id="closeNotificationsButton" class="close-button">Close</button>
+            </div>
+
+            <div class="notification-controls">
+                <p id="notificationMuteStatus">Notifications are on.</p>
+                <button id="muteNotificationsButton" class="secondary-button">Mute notifications</button>
+            </div>
+
+            <div id="notificationList" class="notification-list">
+                <p class="small-message">Loading notifications...</p>
+            </div>
+        </section>
     </header>
 
     <main class="home-layout">
@@ -117,7 +140,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="../js/supabase.js?v=20"></script>
-    <script src="home.js?v=20"></script>
+    <script src="../js/supabase.js?v=21"></script>
+    <script src="home.js?v=21"></script>
 </body>
 </html>

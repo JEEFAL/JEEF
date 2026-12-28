@@ -146,21 +146,13 @@ function installAppearanceStyles() {
             color: var(--ui-text) !important;
         }
 
-        .topbar,
-        .feed-section,
-        .side-panel,
-        .feed-card,
-        .favorites-panel,
-        .create-modal,
-        .notifications-panel {
+        .topbar, .feed-section, .side-panel, .feed-card,
+        .favorites-panel, .create-modal, .notifications-panel {
             color: var(--ui-text);
             border-color: var(--ui-border);
         }
 
-        .topbar,
-        .side-panel,
-        .favorites-panel,
-        .notifications-panel {
+        .topbar, .side-panel, .favorites-panel, .notifications-panel {
             background-color: var(--ui-panel);
         }
 
@@ -173,10 +165,8 @@ function installAppearanceStyles() {
             background-image: var(--ui-side-image);
         }
 
-        .top-actions button,
-        .feed-options button,
-        .favorites-panel button,
-        .notifications-panel button,
+        .top-actions button, .feed-options button,
+        .favorites-panel button, .notifications-panel button,
         .create-modal button {
             background-color: var(--ui-button);
             color: var(--ui-button-text);
@@ -185,35 +175,24 @@ function installAppearanceStyles() {
             background-position: center;
         }
 
-        input,
-        textarea,
-        select {
+        input, textarea, select {
             color: var(--ui-text);
             border-color: var(--ui-border);
         }
 
-        .feed-card,
-        .comment,
-        .notification-item,
-        .favorite-creator {
+        .feed-card, .comment, .notification-item, .favorite-creator {
             border-color: var(--ui-border);
         }
 
-        .feed-card,
-        .notification-item {
+        .feed-card, .notification-item {
             background-color: var(--ui-panel-alt);
         }
 
-        .feed-card a,
-        .notification-item a,
-        .favorite-creator a {
+        .feed-card a, .notification-item a, .favorite-creator a {
             color: var(--ui-text);
         }
 
-        .muted,
-        .feed-date,
-        .feed-type,
-        .notification-date {
+        .muted, .feed-date, .feed-type, .notification-date {
             color: var(--ui-muted);
         }
     `;
@@ -260,27 +239,16 @@ async function loadUserRelationships() {
     if (!currentUser) return;
 
     const [likesResult, favoritesResult] = await Promise.all([
-        supabaseClient
-            .from("content_likes")
-            .select("content_id")
-            .eq("user_id", currentUser.id),
-
-        supabaseClient
-            .from("follows")
-            .select("following_id")
-            .eq("follower_id", currentUser.id)
+        supabaseClient.from("content_likes").select("content_id").eq("user_id", currentUser.id),
+        supabaseClient.from("follows").select("following_id").eq("follower_id", currentUser.id)
     ]);
 
     if (!likesResult.error) {
-        likedContent = new Set(
-            (likesResult.data || []).map(item => item.content_id)
-        );
+        likedContent = new Set((likesResult.data || []).map(item => item.content_id));
     }
 
     if (!favoritesResult.error) {
-        favoriteCreators = new Set(
-            (favoritesResult.data || []).map(item => item.following_id)
-        );
+        favoriteCreators = new Set((favoritesResult.data || []).map(item => item.following_id));
     }
 }
 
@@ -328,23 +296,18 @@ async function loadFeed() {
             .in("content_id", contentIds);
 
         (comments || []).forEach(comment => {
-            commentCounts[comment.content_id] =
-                (commentCounts[comment.content_id] || 0) + 1;
+            commentCounts[comment.content_id] = (commentCounts[comment.content_id] || 0) + 1;
         });
     }
 
     const { data: likes } = contentIds.length
-        ? await supabaseClient
-            .from("content_likes")
-            .select("content_id")
-            .in("content_id", contentIds)
+        ? await supabaseClient.from("content_likes").select("content_id").in("content_id", contentIds)
         : { data: [] };
 
     const likeCounts = {};
 
     (likes || []).forEach(like => {
-        likeCounts[like.content_id] =
-            (likeCounts[like.content_id] || 0) + 1;
+        likeCounts[like.content_id] = (likeCounts[like.content_id] || 0) + 1;
     });
 
     allContent.forEach(item => {
@@ -382,23 +345,15 @@ function createFeedCard(item) {
             </div>
             <span class="feed-date">${formatDate(item.created_at)}</span>
         </div>
-
         ${item.body ? `<div class="feed-body">${escapeHTML(item.body).replace(/\n/g, "<br>")}</div>` : ""}
-
         ${mediaHTML}
-
         <div class="feed-card-footer">
             <span class="feed-type">${escapeHTML(item.content_type)}</span>
-
             <div class="feed-actions">
                 <button class="like-button ${isLiked ? "active" : ""}" data-action="like">
                     ${isLiked ? "Liked" : "Like"} (${item.likeCount})
                 </button>
-
-                <button data-action="comments">
-                    Comments (${item.commentCount})
-                </button>
-
+                <button data-action="comments">Comments (${item.commentCount})</button>
                 ${!isOwnContent ? `
                     <button class="favorite-button ${isFavorited ? "active" : ""}" data-action="favorite">
                         ${isFavorited ? "Favorited" : "Favorite"}
@@ -406,13 +361,10 @@ function createFeedCard(item) {
                 ` : ""}
             </div>
         </div>
-
         <div class="comments-area" hidden></div>
     `;
 
-    card.querySelector('[data-action="like"]').addEventListener("click", () => {
-        toggleLike(item, card);
-    });
+    card.querySelector('[data-action="like"]').addEventListener("click", () => toggleLike(item, card));
 
     card.querySelector('[data-action="comments"]').addEventListener("click", () => {
         const area = card.querySelector(".comments-area");
@@ -428,9 +380,7 @@ function createFeedCard(item) {
     const favoriteAction = card.querySelector('[data-action="favorite"]');
 
     if (favoriteAction) {
-        favoriteAction.addEventListener("click", () => {
-            toggleFavorite(item.user_id, favoriteAction);
-        });
+        favoriteAction.addEventListener("click", () => toggleFavorite(item.user_id, favoriteAction));
     }
 
     return card;
@@ -450,9 +400,7 @@ function renderFeed() {
         return;
     }
 
-    filteredContent.forEach(item => {
-        feedContainer.appendChild(createFeedCard(item));
-    });
+    filteredContent.forEach(item => feedContainer.appendChild(createFeedCard(item)));
 }
 
 async function toggleLike(item, card) {
@@ -477,10 +425,7 @@ async function toggleLike(item, card) {
     } else {
         const { error } = await supabaseClient
             .from("content_likes")
-            .insert({
-                content_id: item.id,
-                user_id: currentUser.id
-            });
+            .insert({ content_id: item.id, user_id: currentUser.id });
 
         if (!error) {
             likedContent.add(item.id);
@@ -507,33 +452,22 @@ async function toggleFavorite(creatorId, button) {
             .eq("follower_id", currentUser.id)
             .eq("following_id", creatorId);
 
-        if (!error) {
-            favoriteCreators.delete(creatorId);
-        } else {
-            console.error("Unfavorite error:", error);
-        }
+        if (!error) favoriteCreators.delete(creatorId);
+        else console.error("Unfavorite error:", error);
     } else {
         const { error } = await supabaseClient
             .from("follows")
-            .insert({
-                follower_id: currentUser.id,
-                following_id: creatorId
-            });
+            .insert({ follower_id: currentUser.id, following_id: creatorId });
 
-        if (!error) {
-            favoriteCreators.add(creatorId);
-        } else {
-            console.error("Favorite error:", error);
-        }
+        if (!error) favoriteCreators.add(creatorId);
+        else console.error("Favorite error:", error);
     }
 
     button.disabled = false;
     button.textContent = favoriteCreators.has(creatorId) ? "Favorited" : "Favorite";
     button.classList.toggle("active", favoriteCreators.has(creatorId));
 
-    if (favoritesPanel && !favoritesPanel.hidden) {
-        loadFavorites();
-    }
+    if (favoritesPanel && !favoritesPanel.hidden) loadFavorites();
 }
 
 async function loadComments(item, area) {
@@ -588,7 +522,6 @@ async function loadComments(item, area) {
                 `;
             }).join("") || "<p>No comments yet.</p>"}
         </div>
-
         <form class="comment-form">
             <input name="comment" type="text" placeholder="Write a comment..." maxlength="1000" required>
             <button type="submit">Send</button>
@@ -596,9 +529,7 @@ async function loadComments(item, area) {
     `;
 
     area.querySelectorAll("[data-delete-comment]").forEach(button => {
-        button.addEventListener("click", () => {
-            deleteComment(button.dataset.deleteComment, item, area);
-        });
+        button.addEventListener("click", () => deleteComment(button.dataset.deleteComment, item, area));
     });
 
     const form = area.querySelector(".comment-form");
@@ -616,11 +547,7 @@ async function loadComments(item, area) {
 
         const { error: insertError } = await supabaseClient
             .from("content_comments")
-            .insert({
-                content_id: item.id,
-                user_id: currentUser.id,
-                body
-            });
+            .insert({ content_id: item.id, user_id: currentUser.id, body });
 
         sendButton.disabled = false;
 
@@ -635,9 +562,7 @@ async function loadComments(item, area) {
         const card = feedContainer.querySelector(`[data-content-id="${item.id}"]`);
         const commentButton = card?.querySelector('[data-action="comments"]');
 
-        if (commentButton) {
-            commentButton.textContent = `Comments (${item.commentCount})`;
-        }
+        if (commentButton) commentButton.textContent = `Comments (${item.commentCount})`;
 
         loadComments(item, area);
     });
@@ -661,9 +586,7 @@ async function deleteComment(commentId, item, area) {
     const card = feedContainer.querySelector(`[data-content-id="${item.id}"]`);
     const commentButton = card?.querySelector('[data-action="comments"]');
 
-    if (commentButton) {
-        commentButton.textContent = `Comments (${item.commentCount})`;
-    }
+    if (commentButton) commentButton.textContent = `Comments (${item.commentCount})`;
 
     loadComments(item, area);
 }
@@ -742,10 +665,7 @@ async function uploadContentFile(file, contentType) {
 
     const { error: uploadError } = await supabaseClient.storage
         .from("content-media")
-        .upload(filePath, file, {
-            cacheControl: "3600",
-            upsert: false
-        });
+        .upload(filePath, file, { cacheControl: "3600", upsert: false });
 
     if (uploadError) throw uploadError;
 
@@ -779,9 +699,7 @@ async function publishContent(event) {
     showStatus(createStatus, "Publishing...");
 
     try {
-        const mediaUrl = file
-            ? await uploadContentFile(file, contentType)
-            : null;
+        const mediaUrl = file ? await uploadContentFile(file, contentType) : null;
 
         const { error } = await supabaseClient
             .from("content")
@@ -866,9 +784,7 @@ async function toggleNotificationMute() {
             user_id: currentUser.id,
             is_muted: nextMutedState,
             updated_at: new Date().toISOString()
-        }, {
-            onConflict: "user_id"
-        });
+        }, { onConflict: "user_id" });
 
     muteNotificationsButton.disabled = false;
 
@@ -885,17 +801,9 @@ async function toggleNotificationMute() {
 function notificationMessage(item) {
     const actor = item.actorName || "Someone";
 
-    if (item.notification_type === "comment") {
-        return `${actor} commented on your creation.`;
-    }
-
-    if (item.notification_type === "like") {
-        return `${actor} liked your creation.`;
-    }
-
-    if (item.notification_type === "favorite_post") {
-        return `${actor} posted something new.`;
-    }
+    if (item.notification_type === "comment") return `${actor} commented on your creation.`;
+    if (item.notification_type === "like") return `${actor} liked your creation.`;
+    if (item.notification_type === "favorite_post") return `${actor} posted something new.`;
 
     return `${actor} interacted with your creations.`;
 }
@@ -940,9 +848,7 @@ async function openNotification(notification) {
 
     if (!notification.content_id) return;
 
-    let card = feedContainer.querySelector(
-        `[data-content-id="${notification.content_id}"]`
-    );
+    let card = feedContainer.querySelector(`[data-content-id="${notification.content_id}"]`);
 
     if (!card) {
         currentFilter = "all";
@@ -953,17 +859,10 @@ async function openNotification(notification) {
 
         await loadFeed();
 
-        card = feedContainer.querySelector(
-            `[data-content-id="${notification.content_id}"]`
-        );
+        card = feedContainer.querySelector(`[data-content-id="${notification.content_id}"]`);
     }
 
-    if (card) {
-        card.scrollIntoView({
-            behavior: "smooth",
-            block: "center"
-        });
-    }
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 function renderNotifications() {
@@ -990,10 +889,7 @@ function renderNotifications() {
             <span class="notification-date">${notificationDate(notification.created_at)}</span>
         `;
 
-        item.addEventListener("click", () => {
-            openNotification(notification);
-        });
-
+        item.addEventListener("click", () => openNotification(notification));
         notificationList.appendChild(item);
     });
 
@@ -1003,83 +899,30 @@ function renderNotifications() {
 async function loadNotifications() {
     if (!currentUser || !notificationList) return;
 
-    const { data, error } = await supabaseClient
+    notificationList.innerHTML = "<p>Checking notification access...</p>";
+
+    const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
+
+    const session = sessionData?.session;
+
+    const { error: notificationError } = await supabaseClient
         .from("notifications")
-        .select("id, user_id, actor_id, notification_type, content_id, is_read, created_at")
-        .eq("user_id", currentUser.id)
-        .order("created_at", { ascending: false })
-        .limit(50);
+        .select("id")
+        .limit(1);
 
-    if (error) {
-        console.error("Notification loading error:", error);
+    const { error: preferenceError } = await supabaseClient
+        .from("notification_preferences")
+        .select("user_id")
+        .limit(1);
 
-        notificationList.innerHTML = `
-            <p class="notification-empty">
-                Notification error: ${escapeHTML(error.message)}
-            </p>
-        `;
-
-        return;
-    }
-
-    const rows = data || [];
-    const actorIds = [...new Set(rows.map(item => item.actor_id).filter(Boolean))];
-    const contentIds = [...new Set(rows.map(item => item.content_id).filter(Boolean))];
-
-    const profilesById = {};
-    const contentById = {};
-
-    if (actorIds.length) {
-        const { data: profiles, error: profilesError } = await supabaseClient
-            .from("profiles")
-            .select("id, username, display_name")
-            .in("id", actorIds);
-
-        if (profilesError) {
-            console.error("Notification profile loading error:", profilesError);
-        }
-
-        (profiles || []).forEach(profile => {
-            profilesById[profile.id] = profile;
-        });
-    }
-
-    if (contentIds.length) {
-        const { data: content, error: contentError } = await supabaseClient
-            .from("content")
-            .select("id, body, content_type")
-            .in("id", contentIds);
-
-        if (contentError) {
-            console.error("Notification content loading error:", contentError);
-        }
-
-        (content || []).forEach(item => {
-            contentById[item.id] = item;
-        });
-    }
-
-    notificationItems = rows.map(item => {
-        const actor = profilesById[item.actor_id];
-        const content = contentById[item.content_id];
-        const actorName = getProfileName(actor);
-
-        return {
-            ...item,
-            actorName,
-            message: notificationMessage({
-                ...item,
-                actorName
-            }),
-            contentSummary: content?.body
-                ? content.body.slice(0, 90)
-                : content
-                    ? `Your ${content.content_type}`
-                    : ""
-        };
-    });
-
-    renderNotifications();
+    notificationList.innerHTML = `
+        <p>Session: ${session ? "Active" : "Missing"}</p>
+        <p>User ID: ${escapeHTML(session?.user?.id || "None")}</p>
+        <p>Session error: ${escapeHTML(sessionError?.message || "None")}</p>
+        <p>Notifications access: ${notificationError ? escapeHTML(notificationError.message) : "Working"}</p>
+        <p>Preferences access: ${preferenceError ? escapeHTML(preferenceError.message) : "Working"}</p>
+    `;
 }
 
 function toggleNotificationsPanel() {
@@ -1090,9 +933,7 @@ function toggleNotificationsPanel() {
     notificationsPanel.hidden = !willOpen;
     notificationsButton.setAttribute("aria-expanded", String(willOpen));
 
-    if (willOpen) {
-        loadNotifications();
-    }
+    if (willOpen) loadNotifications();
 }
 
 async function loadHome() {
@@ -1117,9 +958,7 @@ async function loadHome() {
         .eq("id", currentUser.id)
         .maybeSingle();
 
-    if (profileError) {
-        console.error("Profile loading error:", profileError);
-    }
+    if (profileError) console.error("Profile loading error:", profileError);
 
     if (usernameDisplay) {
         usernameDisplay.textContent = profile?.display_name ||
@@ -1157,10 +996,8 @@ filterButtons.forEach(button => {
 if (refreshButton) {
     refreshButton.addEventListener("click", async () => {
         refreshButton.disabled = true;
-
         await loadUserRelationships();
         await loadFeed();
-
         refreshButton.disabled = false;
     });
 }
@@ -1189,9 +1026,7 @@ if (favoritesButton) {
 
         favoritesPanel.hidden = !favoritesPanel.hidden;
 
-        if (!favoritesPanel.hidden) {
-            loadFavorites();
-        }
+        if (!favoritesPanel.hidden) loadFavorites();
     });
 }
 
@@ -1216,13 +1051,8 @@ if (closeCreateButton) {
     });
 }
 
-if (createType) {
-    createType.addEventListener("change", updateFileOptions);
-}
-
-if (createForm) {
-    createForm.addEventListener("submit", publishContent);
-}
+if (createType) createType.addEventListener("change", updateFileOptions);
+if (createForm) createForm.addEventListener("submit", publishContent);
 
 if (notificationsButton) {
     notificationsButton.addEventListener("click", toggleNotificationsPanel);
@@ -1247,21 +1077,14 @@ document.addEventListener("keydown", event => {
         notificationsButton?.setAttribute("aria-expanded", "false");
     }
 
-    if (createModal && !createModal.hidden) {
-        createModal.hidden = true;
-    }
-
-    if (favoritesPanel && !favoritesPanel.hidden) {
-        favoritesPanel.hidden = true;
-    }
+    if (createModal && !createModal.hidden) createModal.hidden = true;
+    if (favoritesPanel && !favoritesPanel.hidden) favoritesPanel.hidden = true;
 });
 
 if (logoutButton) {
     logoutButton.addEventListener("click", async () => {
         logoutButton.disabled = true;
-
         await supabaseClient.auth.signOut();
-
         window.location.href = "../index.html";
     });
 }
@@ -1270,7 +1093,5 @@ updateFileOptions();
 loadHome();
 
 window.setInterval(() => {
-    if (currentUser) {
-        loadNotifications();
-    }
+    if (currentUser) loadNotifications();
 }, 45000);

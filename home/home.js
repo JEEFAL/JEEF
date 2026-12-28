@@ -1,13 +1,22 @@
+
 const supabaseClient = window.supabaseClient;
 
 const feedContainer = document.getElementById("feedContainer");
 const usernameDisplay = document.getElementById("username");
 const welcomeMessage = document.getElementById("welcomeMessage");
 const refreshButton = document.getElementById("refreshButton");
+
 const logoutButton = document.getElementById("logoutButton");
 const profileButton = document.getElementById("profileButton");
 const settingsButton = document.getElementById("settingsButton");
-const homeButton = document.getElementById("homeButton");
+
+const notificationsButton = document.getElementById("notificationsButton");
+const notificationsPanel = document.getElementById("notificationsPanel");
+const closeNotificationsButton = document.getElementById("closeNotificationsButton");
+const notificationCount = document.getElementById("notificationCount");
+const notificationList = document.getElementById("notificationList");
+const muteNotificationsButton = document.getElementById("muteNotificationsButton");
+const notificationMuteStatus = document.getElementById("notificationMuteStatus");
 
 const favoritesButton = document.getElementById("favoritesButton");
 const favoritesPanel = document.getElementById("favoritesPanel");
@@ -16,7 +25,6 @@ const closeFavoritesButton = document.getElementById("closeFavoritesButton");
 
 const createButton = document.getElementById("createButton");
 const createModal = document.getElementById("createModal");
-const closeCreateButton = document.getElementById("closeCreateButton");
 const createForm = document.getElementById("createForm");
 const createType = document.getElementById("createType");
 const createBody = document.getElementById("createBody");
@@ -25,14 +33,16 @@ const createFileNote = document.getElementById("createFileNote");
 const createStatus = document.getElementById("createStatus");
 const publishButton = document.getElementById("publishButton");
 
-const filterButtons = document.querySelectorAll(".feed-filter");
+const filterButtons = document.querySelectorAll("[data-filter]");
 
 let currentUser = null;
 let allContent = [];
 let currentFilter = "all";
 let likedContent = new Set();
 let favoriteCreators = new Set();
-let commentCounts = new Map();
+let commentCounts = {};
+let notificationsMuted = false;
+let notificationItems = [];
 
 const themeColors = {
     dark: {
@@ -48,24 +58,63 @@ const themeColors = {
     light: {
         page: "#eeeeee",
         panel: "#ffffff",
-        panelAlt: "#f5f5f5",
+        panelAlt: "#e5e5e5",
         text: "#171717",
-        muted: "#707070",
-        border: "#d5d5d5",
+        muted: "#666666",
+        border: "#cccccc",
         button: "#171717",
         buttonText: "#ffffff"
     },
     gray: {
         page: "#252525",
         panel: "#303030",
-        panelAlt: "#393939",
+        panelAlt: "#3a3a3a",
         text: "#eeeeee",
-        muted: "#b0b0b0",
+        muted: "#aaaaaa",
         border: "#505050",
-        button: "#eeeeee",
-        buttonText: "#202020"
+        button: "#dddddd",
+        buttonText: "#171717"
     }
 };
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+        const characters = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        };
+
+        return characters[character];
+    });
+}
+
+function formatDate(value) {
+    if (!value) return "";
+
+    return new Date(value).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+    });
+}
+
+function getProfileName(profile) {
+    return profile?.display_name || profile?.username || "Creator";
+}
+
+function getProfileLink(userId) {
+    return `../profile/profile.html?user=${encodeURIComponent(userId)}`;
+}
+
+function showStatus(element, message, isError = false) {
+    if (!element) return;
+
+    element.textContent = message;
+    element.style.color = isError ? "#d77b7b" : "";
+}
 
 function installAppearanceStyles() {
     if (document.getElementById("jeefAppearanceStyles")) return;
@@ -74,105 +123,96 @@ function installAppearanceStyles() {
     style.id = "jeefAppearanceStyles";
 
     style.textContent = `
+        :root {
+            --ui-page: #101010;
+            --ui-panel: #191919;
+            --ui-panel-alt: #222222;
+            --ui-text: #f1f1f1;
+            --ui-muted: #a0a0a0;
+            --ui-border: #353535;
+            --ui-button: #eeeeee;
+            --ui-button-text: #111111;
+            --ui-page-image: none;
+            --ui-main-image: none;
+            --ui-side-image: none;
+            --ui-buttons-image: none;
+        }
+
         body {
-            background-color: var(--ui-page, #101010);
-            background-image: var(--ui-page-image, none);
-            background-size: cover;
-            background-position: center;
-            background-attachment: fixed;
-            color: var(--ui-text, #f1f1f1);
+            background-color: var(--ui-page) !important;
+            background-image: var(--ui-page-image) !important;
+            color: var(--ui-text) !important;
         }
 
-        .topbar {
-            background-color: var(--ui-page, #101010);
-            border-color: var(--ui-border, #353535);
+        .topbar,
+        .feed-section,
+        .side-panel,
+        .feed-card,
+        .favorites-panel,
+        .create-modal,
+        .notifications-panel {
+            color: var(--ui-text);
+            border-color: var(--ui-border);
         }
 
-        .feed-display {
-            background-color: var(--ui-panel, #191919);
-            background-image: var(--ui-main-image, none);
-            background-size: cover;
-            background-position: center;
-            border-color: var(--ui-border, #353535);
+        .topbar,
+        .side-panel,
+        .favorites-panel,
+        .notifications-panel {
+            background-color: var(--ui-panel);
+        }
+
+        .feed-section {
+            background-color: var(--ui-panel);
+            background-image: var(--ui-main-image);
         }
 
         .side-panel {
-            background-color: var(--ui-panel, #191919);
-            background-image: var(--ui-side-image, none);
-            background-size: cover;
-            background-position: center;
-            border-color: var(--ui-border, #353535);
-        }
-
-        .feed-card,
-        .favorites-panel {
-            background-color: var(--ui-panel, #191919);
-            border-color: var(--ui-border, #353535);
-        }
-
-        .comments-section,
-        .comment {
-            background-color: var(--ui-panel-alt, #222222);
-            border-color: var(--ui-border, #353535);
+            background-image: var(--ui-side-image);
         }
 
         .top-actions button,
         .feed-options button,
-        .side-links button,
-        .action-button,
-        .secondary-button,
-        .close-button,
-        .comment-submit,
-        .delete-comment-button {
-            background-image: var(--ui-buttons-image, none);
+        .favorites-panel button,
+        .notifications-panel button,
+        .create-modal button {
+            background-color: var(--ui-button);
+            color: var(--ui-button-text);
+            background-image: var(--ui-buttons-image);
             background-size: cover;
             background-position: center;
-            border-color: var(--ui-border, #353535);
         }
 
-        .feed-options button.active,
-        .action-button.selected,
-        .top-actions button:hover,
-        .feed-options button:hover,
-        .side-links button:hover,
-        .action-button:hover,
-        .secondary-button:hover,
-        .comment-submit:hover {
-            background-color: var(--ui-button, #eeeeee);
-            background-image: none;
-            color: var(--ui-button-text, #111111);
+        input,
+        textarea,
+        select {
+            color: var(--ui-text);
+            border-color: var(--ui-border);
         }
 
-        .logo,
-        .feed-heading h1,
-        .side-heading h2,
-        .favorites-heading h3,
-        .creator-link,
-        .comment-author,
-        .favorite-person,
-        .comment-body,
-        #username {
-            color: var(--ui-text, #f1f1f1);
+        .feed-card,
+        .comment,
+        .notification-item,
+        .favorite-creator {
+            border-color: var(--ui-border);
         }
 
-        .eyebrow,
-        .option-label,
+        .feed-card,
+        .notification-item {
+            background-color: var(--ui-panel-alt);
+        }
+
+        .feed-card a,
+        .notification-item a,
+        .favorite-creator a {
+            color: var(--ui-text);
+        }
+
+        .muted,
         .feed-date,
-        .creator-username,
-        .small-message,
-        .feed-message,
-        .content-type,
-        .comment-date,
-        .comment-status {
-            color: var(--ui-muted, #a0a0a0);
-        }
-
-        .side-divider {
-            background-color: var(--ui-border, #353535);
-        }
-
-        * {
-            border-radius: 0 !important;
+        .feed-type,
+        .notification-date {
+            color: var(--ui-muted);
         }
     `;
 
@@ -183,94 +223,70 @@ function applyUISettings(preferences = {}) {
     installAppearanceStyles();
 
     const theme = themeColors[preferences.theme] || themeColors.dark;
-    const root = document.documentElement;
 
-    const imageValue = url => {
-        if (!url) return "none";
-        return `url("${String(url).replace(/["\\]/g, "")}")`;
-    };
+    document.documentElement.style.setProperty("--ui-page", theme.page);
+    document.documentElement.style.setProperty("--ui-panel", theme.panel);
+    document.documentElement.style.setProperty("--ui-panel-alt", theme.panelAlt);
+    document.documentElement.style.setProperty("--ui-text", theme.text);
+    document.documentElement.style.setProperty("--ui-muted", theme.muted);
+    document.documentElement.style.setProperty("--ui-border", theme.border);
+    document.documentElement.style.setProperty("--ui-button", theme.button);
+    document.documentElement.style.setProperty("--ui-button-text", theme.buttonText);
 
-    const variables = {
-        "--ui-page": theme.page,
-        "--ui-panel": theme.panel,
-        "--ui-panel-alt": theme.panelAlt,
-        "--ui-text": theme.text,
-        "--ui-muted": theme.muted,
-        "--ui-border": theme.border,
-        "--ui-button": theme.button,
-        "--ui-button-text": theme.buttonText,
-        "--ui-page-image": imageValue(preferences.backgroundImage),
-        "--ui-main-image": imageValue(preferences.mainImage),
-        "--ui-side-image": imageValue(preferences.sideImage),
-        "--ui-buttons-image": imageValue(preferences.buttonsImage)
-    };
+    const pageImage = preferences.backgroundImage
+        ? `url("${preferences.backgroundImage}")`
+        : "none";
 
-    Object.entries(variables).forEach(([key, value]) => {
-        root.style.setProperty(key, value);
-    });
-}
+    const mainImage = preferences.mainImage
+        ? `url("${preferences.mainImage}")`
+        : "none";
 
-function formatDate(value) {
-    if (!value) return "";
+    const sideImage = preferences.sideImage
+        ? `url("${preferences.sideImage}")`
+        : "none";
 
-    const date = new Date(value);
+    const buttonsImage = preferences.buttonsImage
+        ? `url("${preferences.buttonsImage}")`
+        : "none";
 
-    if (Number.isNaN(date.getTime())) return "";
-
-    return date.toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-    });
-}
-
-function showMessage(container, message, className = "feed-message") {
-    container.replaceChildren();
-
-    const element = document.createElement("p");
-    element.className = className;
-    element.textContent = message;
-
-    container.appendChild(element);
-}
-
-function makeProfileLink(userId, text, className) {
-    const link = document.createElement("a");
-    link.href = `../profile/profile.html?user=${encodeURIComponent(userId)}`;
-    link.textContent = text;
-    link.className = className;
-
-    return link;
+    document.documentElement.style.setProperty("--ui-page-image", pageImage);
+    document.documentElement.style.setProperty("--ui-main-image", mainImage);
+    document.documentElement.style.setProperty("--ui-side-image", sideImage);
+    document.documentElement.style.setProperty("--ui-buttons-image", buttonsImage);
 }
 
 async function loadUserRelationships() {
-    const { data: likes, error: likesError } = await supabaseClient
-        .from("content_likes")
-        .select("content_id")
-        .eq("user_id", currentUser.id);
+    if (!currentUser) return;
 
-    if (likesError) {
-        console.error("Could not load likes:", likesError);
-    } else {
-        likedContent = new Set((likes || []).map(item => item.content_id));
+    const [likesResult, favoritesResult] = await Promise.all([
+        supabaseClient
+            .from("content_likes")
+            .select("content_id")
+            .eq("user_id", currentUser.id),
+
+        supabaseClient
+            .from("follows")
+            .select("following_id")
+            .eq("follower_id", currentUser.id)
+    ]);
+
+    if (!likesResult.error) {
+        likedContent = new Set(
+            (likesResult.data || []).map(item => item.content_id)
+        );
     }
 
-    const { data: follows, error: followsError } = await supabaseClient
-        .from("follows")
-        .select("following_id")
-        .eq("follower_id", currentUser.id);
-
-    if (followsError) {
-        console.error("Could not load favorites:", followsError);
-    } else {
+    if (!favoritesResult.error) {
         favoriteCreators = new Set(
-            (follows || []).map(item => item.following_id)
+            (favoritesResult.data || []).map(item => item.following_id)
         );
     }
 }
 
 async function loadFeed() {
-    showMessage(feedContainer, "Finding recent posts...");
+    if (!feedContainer) return;
+
+    feedContainer.innerHTML = "<p class='feed-loading'>Loading creations...</p>";
 
     const { data, error } = await supabaseClient
         .from("content")
@@ -280,74 +296,62 @@ async function loadFeed() {
         .limit(100);
 
     if (error) {
-        console.error("Feed loading error:", error);
-        showMessage(feedContainer, "Couldn't load the feed. Please try again.");
+        feedContainer.innerHTML = "<p>Couldn't load the feed. Try refreshing.</p>";
         return;
     }
 
-    const content = data || [];
-    const userIds = [...new Set(content.map(item => item.user_id).filter(Boolean))];
-    const contentIds = content.map(item => item.id);
+    allContent = data || [];
+
+    const creatorIds = [...new Set(allContent.map(item => item.user_id))];
 
     let profilesById = {};
 
-    if (userIds.length) {
-        const { data: profiles, error: profileError } = await supabaseClient
+    if (creatorIds.length) {
+        const { data: profiles } = await supabaseClient
             .from("profiles")
             .select("id, username, display_name")
-            .in("id", userIds);
+            .in("id", creatorIds);
 
-        if (profileError) {
-            console.error("Profile loading error:", profileError);
-        } else {
-            (profiles || []).forEach(profile => {
-                profilesById[profile.id] = profile;
-            });
-        }
+        (profiles || []).forEach(profile => {
+            profilesById[profile.id] = profile;
+        });
     }
 
-    let likes = [];
-    let comments = [];
+    const contentIds = allContent.map(item => item.id);
+
+    commentCounts = {};
 
     if (contentIds.length) {
-        const likesResult = await supabaseClient
-            .from("content_likes")
-            .select("content_id")
-            .in("content_id", contentIds);
-
-        if (likesResult.error) {
-            console.error("Like count error:", likesResult.error);
-        } else {
-            likes = likesResult.data || [];
-        }
-
-        const commentsResult = await supabaseClient
+        const { data: comments } = await supabaseClient
             .from("content_comments")
             .select("content_id")
             .in("content_id", contentIds);
 
-        if (commentsResult.error) {
-            console.error("Comment count error:", commentsResult.error);
-        } else {
-            comments = commentsResult.data || [];
-        }
+        (comments || []).forEach(comment => {
+            commentCounts[comment.content_id] =
+                (commentCounts[comment.content_id] || 0) + 1;
+        });
     }
 
-    const likeCounts = new Map();
-    likes.forEach(item => {
-        likeCounts.set(item.content_id, (likeCounts.get(item.content_id) || 0) + 1);
+    const { data: likes } = contentIds.length
+        ? await supabaseClient
+            .from("content_likes")
+            .select("content_id")
+            .in("content_id", contentIds)
+        : { data: [] };
+
+    const likeCounts = {};
+
+    (likes || []).forEach(like => {
+        likeCounts[like.content_id] =
+            (likeCounts[like.content_id] || 0) + 1;
     });
 
-    commentCounts = new Map();
-    comments.forEach(item => {
-        commentCounts.set(item.content_id, (commentCounts.get(item.content_id) || 0) + 1);
+    allContent.forEach(item => {
+        item.creator = profilesById[item.user_id] || null;
+        item.likeCount = likeCounts[item.id] || 0;
+        item.commentCount = commentCounts[item.id] || 0;
     });
-
-    allContent = content.map(item => ({
-        ...item,
-        creator: profilesById[item.user_id] || null,
-        likeCount: likeCounts.get(item.id) || 0
-    }));
 
     renderFeed();
 }
@@ -355,140 +359,106 @@ async function loadFeed() {
 function createFeedCard(item) {
     const card = document.createElement("article");
     card.className = "feed-card";
+    card.dataset.contentId = item.id;
 
-    const header = document.createElement("div");
-    header.className = "feed-card-header";
+    const creatorName = getProfileName(item.creator);
+    const username = item.creator?.username || "creator";
+    const creatorLink = getProfileLink(item.user_id);
+    const isLiked = likedContent.has(item.id);
+    const isFavorited = favoriteCreators.has(item.user_id);
+    const isOwnContent = item.user_id === currentUser?.id;
 
-    const creatorInfo = document.createElement("div");
-    creatorInfo.className = "creator-info";
+    const mediaHTML = item.media_url
+        ? item.content_type === "video"
+            ? `<video class="feed-media" src="${escapeHTML(item.media_url)}" controls playsinline></video>`
+            : `<img class="feed-media" src="${escapeHTML(item.media_url)}" alt="Creation by ${escapeHTML(creatorName)}" loading="lazy">`
+        : "";
 
-    const creatorName =
-        item.creator?.display_name ||
-        item.creator?.username ||
-        "JEEF Creator";
+    card.innerHTML = `
+        <div class="feed-card-header">
+            <div class="feed-creator">
+                <a href="${creatorLink}" class="creator-name">${escapeHTML(creatorName)}</a>
+                <span class="creator-username">@${escapeHTML(username)}</span>
+            </div>
+            <span class="feed-date">${formatDate(item.created_at)}</span>
+        </div>
 
-    creatorInfo.appendChild(
-        makeProfileLink(item.user_id, creatorName, "creator-link")
-    );
+        ${item.body ? `<div class="feed-body">${escapeHTML(item.body).replace(/\n/g, "<br>")}</div>` : ""}
 
-    if (item.creator?.username && item.creator.display_name) {
-        const username = document.createElement("span");
-        username.className = "creator-username";
-        username.textContent = `@${item.creator.username}`;
-        creatorInfo.appendChild(username);
-    }
+        ${mediaHTML}
 
-    const date = document.createElement("span");
-    date.className = "feed-date";
-    date.textContent = formatDate(item.created_at);
+        <div class="feed-card-footer">
+            <span class="feed-type">${escapeHTML(item.content_type)}</span>
 
-    header.append(creatorInfo, date);
-    card.appendChild(header);
+            <div class="feed-actions">
+                <button class="like-button ${isLiked ? "active" : ""}" data-action="like">
+                    ${isLiked ? "Liked" : "Like"} (${item.likeCount})
+                </button>
 
-    if (item.body) {
-        const body = document.createElement("div");
-        body.className = "feed-body";
-        body.textContent = item.body;
-        card.appendChild(body);
-    }
+                <button data-action="comments">
+                    Comments (${item.commentCount})
+                </button>
 
-    if (item.media_url) {
-        if (item.content_type === "video") {
-            const video = document.createElement("video");
-            video.className = "feed-media";
-            video.src = item.media_url;
-            video.controls = true;
-            video.playsInline = true;
-            video.preload = "metadata";
-            card.appendChild(video);
+                ${!isOwnContent ? `
+                    <button class="favorite-button ${isFavorited ? "active" : ""}" data-action="favorite">
+                        ${isFavorited ? "Favorited" : "Favorite"}
+                    </button>
+                ` : ""}
+            </div>
+        </div>
+
+        <div class="comments-area" hidden></div>
+    `;
+
+    card.querySelector('[data-action="like"]').addEventListener("click", () => {
+        toggleLike(item, card);
+    });
+
+    card.querySelector('[data-action="comments"]').addEventListener("click", () => {
+        const area = card.querySelector(".comments-area");
+
+        if (area.hidden) {
+            area.hidden = false;
+            loadComments(item, area);
         } else {
-            const image = document.createElement("img");
-            image.className = "feed-media";
-            image.src = item.media_url;
-            image.alt = "Post image";
-            image.loading = "lazy";
-            card.appendChild(image);
-        }
-    }
-
-    const footer = document.createElement("div");
-    footer.className = "feed-card-footer";
-
-    const type = document.createElement("span");
-    type.className = "content-type";
-    type.textContent = item.content_type === "video" ? "Video" : "Post";
-
-    const likeButton = document.createElement("button");
-    likeButton.className = "action-button";
-    likeButton.classList.toggle("selected", likedContent.has(item.id));
-    likeButton.textContent =
-        `${likedContent.has(item.id) ? "Liked" : "Like"} · ${item.likeCount}`;
-
-    likeButton.addEventListener("click", () => toggleLike(item, likeButton));
-
-    const commentButton = document.createElement("button");
-    commentButton.className = "action-button";
-    commentButton.textContent =
-        `Comments · ${commentCounts.get(item.id) || 0}`;
-
-    const commentsSection = document.createElement("section");
-    commentsSection.className = "comments-section";
-    commentsSection.hidden = true;
-
-    let commentsLoaded = false;
-
-    commentButton.addEventListener("click", async () => {
-        commentsSection.hidden = !commentsSection.hidden;
-
-        if (!commentsSection.hidden && !commentsLoaded) {
-            commentsLoaded = true;
-            await loadComments(item, commentsSection, commentButton);
+            area.hidden = true;
         }
     });
 
-    footer.append(type, likeButton, commentButton);
+    const favoriteAction = card.querySelector('[data-action="favorite"]');
 
-    if (item.user_id !== currentUser.id) {
-        const favoriteButton = document.createElement("button");
-        favoriteButton.className = "action-button";
-        favoriteButton.classList.toggle(
-            "selected",
-            favoriteCreators.has(item.user_id)
-        );
-        favoriteButton.textContent = favoriteCreators.has(item.user_id)
-            ? "Favorited"
-            : "Favorite";
-
-        favoriteButton.addEventListener("click", () => {
-            toggleFavorite(item.user_id, favoriteButton);
+    if (favoriteAction) {
+        favoriteAction.addEventListener("click", () => {
+            toggleFavorite(item.user_id, favoriteAction);
         });
-
-        footer.appendChild(favoriteButton);
     }
-
-    card.append(footer, commentsSection);
 
     return card;
 }
 
 function renderFeed() {
-    feedContainer.replaceChildren();
+    if (!feedContainer) return;
 
-    const filtered = currentFilter === "all"
+    const filteredContent = currentFilter === "all"
         ? allContent
         : allContent.filter(item => item.content_type === currentFilter);
 
-    if (!filtered.length) {
-        showMessage(feedContainer, "Nothing here yet. Why not share something?");
+    feedContainer.innerHTML = "";
+
+    if (!filteredContent.length) {
+        feedContainer.innerHTML = "<p class='feed-empty'>Nothing here yet. Check back later.</p>";
         return;
     }
 
-    filtered.forEach(item => {
+    filteredContent.forEach(item => {
         feedContainer.appendChild(createFeedCard(item));
     });
 }
 
-async function toggleLike(item, button) {
+async function toggleLike(item, card) {
+    if (!currentUser) return;
+
+    const button = card.querySelector('[data-action="like"]');
     button.disabled = true;
 
     if (likedContent.has(item.id)) {
@@ -498,15 +468,10 @@ async function toggleLike(item, button) {
             .eq("content_id", item.id)
             .eq("user_id", currentUser.id);
 
-        if (error) {
-            console.error("Unlike error:", error);
-            window.alert("Couldn't remove your like. Please try again.");
-            button.disabled = false;
-            return;
+        if (!error) {
+            likedContent.delete(item.id);
+            item.likeCount = Math.max(0, (item.likeCount || 0) - 1);
         }
-
-        likedContent.delete(item.id);
-        item.likeCount = Math.max(0, item.likeCount - 1);
     } else {
         const { error } = await supabaseClient
             .from("content_likes")
@@ -515,25 +480,20 @@ async function toggleLike(item, button) {
                 user_id: currentUser.id
             });
 
-        if (error) {
-            console.error("Like error:", error);
-            window.alert("Couldn't add your like. Please try again.");
-            button.disabled = false;
-            return;
+        if (!error) {
+            likedContent.add(item.id);
+            item.likeCount = (item.likeCount || 0) + 1;
         }
-
-        likedContent.add(item.id);
-        item.likeCount++;
     }
 
-    button.classList.toggle("selected", likedContent.has(item.id));
-    button.textContent =
-        `${likedContent.has(item.id) ? "Liked" : "Like"} · ${item.likeCount}`;
-
     button.disabled = false;
+    button.textContent = `${likedContent.has(item.id) ? "Liked" : "Like"} (${item.likeCount || 0})`;
+    button.classList.toggle("active", likedContent.has(item.id));
 }
 
 async function toggleFavorite(creatorId, button) {
+    if (!currentUser || creatorId === currentUser.id) return;
+
     button.disabled = true;
 
     if (favoriteCreators.has(creatorId)) {
@@ -543,14 +503,9 @@ async function toggleFavorite(creatorId, button) {
             .eq("follower_id", currentUser.id)
             .eq("following_id", creatorId);
 
-        if (error) {
-            console.error("Unfavorite error:", error);
-            window.alert("Couldn't update your favorites.");
-            button.disabled = false;
-            return;
+        if (!error) {
+            favoriteCreators.delete(creatorId);
         }
-
-        favoriteCreators.delete(creatorId);
     } else {
         const { error } = await supabaseClient
             .from("follows")
@@ -559,150 +514,96 @@ async function toggleFavorite(creatorId, button) {
                 following_id: creatorId
             });
 
-        if (error) {
-            console.error("Favorite error:", error);
-            window.alert("Couldn't update your favorites.");
-            button.disabled = false;
-            return;
+        if (!error) {
+            favoriteCreators.add(creatorId);
         }
-
-        favoriteCreators.add(creatorId);
     }
 
-    button.classList.toggle("selected", favoriteCreators.has(creatorId));
-    button.textContent = favoriteCreators.has(creatorId)
-        ? "Favorited"
-        : "Favorite";
-
     button.disabled = false;
+    button.textContent = favoriteCreators.has(creatorId) ? "Favorited" : "Favorite";
+    button.classList.toggle("active", favoriteCreators.has(creatorId));
 
-    if (!favoritesPanel.hidden) {
-        await loadFavorites();
+    if (favoritesPanel && !favoritesPanel.hidden) {
+        loadFavorites();
     }
 }
 
-async function loadComments(item, section, commentButton) {
-    showMessage(section, "Loading comments...", "small-message");
+async function loadComments(item, area) {
+    area.innerHTML = "<p>Loading comments...</p>";
 
     const { data: comments, error } = await supabaseClient
         .from("content_comments")
-        .select("id, content_id, user_id, body, created_at")
+        .select("id, user_id, body, created_at")
         .eq("content_id", item.id)
         .order("created_at", { ascending: true });
 
     if (error) {
-        console.error("Comments loading error:", error);
-        showMessage(section, "Couldn't load comments.", "small-message");
+        area.innerHTML = "<p>Couldn't load comments.</p>";
         return;
     }
 
-    const userIds = [...new Set(
-        (comments || []).map(comment => comment.user_id).filter(Boolean)
-    )];
-
+    const authorIds = [...new Set((comments || []).map(comment => comment.user_id))];
     let profilesById = {};
 
-    if (userIds.length) {
-        const { data: profiles, error: profileError } = await supabaseClient
+    if (authorIds.length) {
+        const { data: profiles } = await supabaseClient
             .from("profiles")
             .select("id, username, display_name")
-            .in("id", userIds);
+            .in("id", authorIds);
 
-        if (profileError) {
-            console.error("Comment profile error:", profileError);
-        } else {
-            (profiles || []).forEach(profile => {
-                profilesById[profile.id] = profile;
-            });
-        }
-    }
-
-    section.replaceChildren();
-
-    const heading = document.createElement("h3");
-    heading.textContent = "Comments";
-
-    const list = document.createElement("div");
-    list.className = "comment-list";
-
-    if (!comments || !comments.length) {
-        const empty = document.createElement("p");
-        empty.className = "small-message";
-        empty.textContent = "No comments yet. Be the first to say something.";
-        list.appendChild(empty);
-    } else {
-        comments.forEach(comment => {
-            const element = document.createElement("div");
-            element.className = "comment";
-
-            const top = document.createElement("div");
-            top.className = "comment-top";
-
-            const author = profilesById[comment.user_id];
-            const authorName =
-                author?.display_name ||
-                author?.username ||
-                "JEEF Creator";
-
-            top.appendChild(
-                makeProfileLink(comment.user_id, authorName, "comment-author")
-            );
-
-            const date = document.createElement("span");
-            date.className = "comment-date";
-            date.textContent = formatDate(comment.created_at);
-            top.appendChild(date);
-
-            const body = document.createElement("div");
-            body.className = "comment-body";
-            body.textContent = comment.body;
-
-            element.append(top, body);
-
-            if (comment.user_id === currentUser.id) {
-                const deleteButton = document.createElement("button");
-                deleteButton.className = "delete-comment-button";
-                deleteButton.textContent = "Delete";
-
-                deleteButton.addEventListener("click", async () => {
-                    await deleteComment(comment, item, section, commentButton);
-                });
-
-                element.appendChild(deleteButton);
-            }
-
-            list.appendChild(element);
+        (profiles || []).forEach(profile => {
+            profilesById[profile.id] = profile;
         });
     }
 
-    const form = document.createElement("form");
-    form.className = "comment-form";
+    area.innerHTML = `
+        <div class="comments-list">
+            ${(comments || []).map(comment => {
+                const profile = profilesById[comment.user_id];
+                const author = getProfileName(profile);
+                const link = getProfileLink(comment.user_id);
 
-    const input = document.createElement("textarea");
-    input.className = "comment-input";
-    input.placeholder = "Write a comment...";
-    input.maxLength = 2000;
-    input.rows = 2;
-    input.required = true;
+                return `
+                    <div class="comment" data-comment-id="${comment.id}">
+                        <div class="comment-content">
+                            <a href="${link}">${escapeHTML(author)}</a>
+                            <span>${escapeHTML(comment.body)}</span>
+                        </div>
+                        <div class="comment-meta">
+                            <span>${formatDate(comment.created_at)}</span>
+                            ${comment.user_id === currentUser.id
+                                ? `<button data-delete-comment="${comment.id}">Delete</button>`
+                                : ""}
+                        </div>
+                    </div>
+                `;
+            }).join("") || "<p>No comments yet.</p>"}
+        </div>
 
-    const submit = document.createElement("button");
-    submit.className = "comment-submit";
-    submit.type = "submit";
-    submit.textContent = "Comment";
+        <form class="comment-form">
+            <input name="comment" type="text" placeholder="Write a comment..." maxlength="1000" required>
+            <button type="submit">Send</button>
+        </form>
+    `;
 
-    const status = document.createElement("p");
-    status.className = "comment-status";
+    area.querySelectorAll("[data-delete-comment]").forEach(button => {
+        button.addEventListener("click", () => {
+            deleteComment(button.dataset.deleteComment, item, area);
+        });
+    });
 
-    form.append(input, submit);
+    const form = area.querySelector(".comment-form");
 
     form.addEventListener("submit", async event => {
         event.preventDefault();
 
+        const input = form.elements.comment;
         const body = input.value.trim();
+
         if (!body) return;
 
-        submit.disabled = true;
-        status.textContent = "Posting your comment...";
+        const sendButton = form.querySelector("button");
+        sendButton.disabled = true;
 
         const { error: insertError } = await supabaseClient
             .from("content_comments")
@@ -712,47 +613,54 @@ async function loadComments(item, section, commentButton) {
                 body
             });
 
+        sendButton.disabled = false;
+
         if (insertError) {
-            console.error("Comment insert error:", insertError);
-            status.textContent = "Couldn't post your comment.";
-            submit.disabled = false;
+            alert("Couldn't send your comment. Please try again.");
             return;
         }
 
-        const count = (commentCounts.get(item.id) || 0) + 1;
-        commentCounts.set(item.id, count);
-        commentButton.textContent = `Comments · ${count}`;
+        item.commentCount = (item.commentCount || 0) + 1;
 
-        await loadComments(item, section, commentButton);
+        const card = feedContainer.querySelector(`[data-content-id="${item.id}"]`);
+        const commentButton = card?.querySelector('[data-action="comments"]');
+
+        if (commentButton) {
+            commentButton.textContent = `Comments (${item.commentCount})`;
+        }
+
+        loadComments(item, area);
     });
-
-    section.append(heading, list, form, status);
 }
 
-async function deleteComment(comment, item, section, commentButton) {
-    if (!window.confirm("Delete this comment?")) return;
-
+async function deleteComment(commentId, item, area) {
     const { error } = await supabaseClient
         .from("content_comments")
         .delete()
-        .eq("id", comment.id)
+        .eq("id", commentId)
         .eq("user_id", currentUser.id);
 
     if (error) {
-        console.error("Comment deletion error:", error);
-        window.alert("Couldn't delete this comment.");
+        alert("Couldn't delete that comment.");
         return;
     }
 
-    const count = Math.max(0, (commentCounts.get(item.id) || 0) - 1);
-    commentCounts.set(item.id, count);
-    commentButton.textContent = `Comments · ${count}`;
+    item.commentCount = Math.max(0, (item.commentCount || 0) - 1);
 
-    await loadComments(item, section, commentButton);
+    const card = feedContainer.querySelector(`[data-content-id="${item.id}"]`);
+    const commentButton = card?.querySelector('[data-action="comments"]');
+
+    if (commentButton) {
+        commentButton.textContent = `Comments (${item.commentCount})`;
+    }
+
+    loadComments(item, area);
 }
 
 async function loadFavorites() {
-    showMessage(favoritesList, "Loading your favorites...", "small-message");
+    if (!favoritesList || !currentUser) return;
+
+    favoritesList.innerHTML = "<p>Loading favorites...</p>";
 
     const { data: follows, error } = await supabaseClient
         .from("follows")
@@ -760,117 +668,75 @@ async function loadFavorites() {
         .eq("follower_id", currentUser.id);
 
     if (error) {
-        console.error("Favorites loading error:", error);
-        showMessage(favoritesList, "Couldn't load your favorites.", "small-message");
+        favoritesList.innerHTML = "<p>Couldn't load your favorites.</p>";
         return;
     }
 
-    const ids = [...new Set((follows || []).map(item => item.following_id))];
+    const creatorIds = (follows || []).map(item => item.following_id);
 
-    if (!ids.length) {
-        showMessage(favoritesList, "You haven't favorited anyone yet.", "small-message");
+    if (!creatorIds.length) {
+        favoritesList.innerHTML = "<p>You haven't favorited any creators yet.</p>";
         return;
     }
 
-    const { data: profiles, error: profileError } = await supabaseClient
+    const { data: profiles, error: profilesError } = await supabaseClient
         .from("profiles")
         .select("id, username, display_name")
-        .in("id", ids);
+        .in("id", creatorIds);
 
-    if (profileError) {
-        console.error("Favorite profiles error:", profileError);
-        showMessage(favoritesList, "Couldn't load creator profiles.", "small-message");
+    if (profilesError) {
+        favoritesList.innerHTML = "<p>Couldn't load your favorite creators.</p>";
         return;
     }
 
-    favoritesList.replaceChildren();
+    favoritesList.innerHTML = "";
 
     (profiles || []).forEach(profile => {
-        const name =
-            profile.display_name ||
-            profile.username ||
-            "JEEF Creator";
-
-        const label = profile.username && profile.display_name
-            ? `${name} · @${profile.username}`
-            : name;
-
-        favoritesList.appendChild(
-            makeProfileLink(profile.id, label, "favorite-person")
-        );
+        const link = document.createElement("a");
+        link.className = "favorite-creator";
+        link.href = getProfileLink(profile.id);
+        link.textContent = `${getProfileName(profile)} (@${profile.username || "creator"})`;
+        favoritesList.appendChild(link);
     });
 }
 
-function openCreateModal() {
-    createModal.hidden = false;
-    createStatus.textContent = "";
-    createBody.focus();
-}
-
-function closeCreateModal() {
-    createModal.hidden = true;
-}
-
 function updateFileOptions() {
+    if (!createType || !createFileNote) return;
+
     if (createType.value === "video") {
         createFile.accept = "video/*";
-        createFileNote.textContent = "Videos can be up to 50 MB.";
-        publishButton.textContent = "Publish video";
+        createFileNote.textContent = "Videos up to 50 MB.";
     } else {
         createFile.accept = "image/*";
-        createFileNote.textContent = "Images can be up to 10 MB.";
-        publishButton.textContent = "Publish post";
+        createFileNote.textContent = "Images up to 10 MB.";
     }
-
-    createFile.value = "";
 }
 
-async function uploadContentFile(file, type) {
-    const maxSize = type === "video"
-        ? 50 * 1024 * 1024
-        : 10 * 1024 * 1024;
+async function uploadContentFile(file, contentType) {
+    if (!file) return null;
+
+    const isVideo = contentType === "video";
+    const maxSize = isVideo ? 50 * 1024 * 1024 : 10 * 1024 * 1024;
 
     if (file.size > maxSize) {
-        throw new Error(
-            type === "video"
-                ? "Videos must be 50 MB or smaller."
-                : "Images must be 10 MB or smaller."
-        );
+        throw new Error(isVideo
+            ? "Videos must be 50 MB or smaller."
+            : "Images must be 10 MB or smaller.");
     }
 
-    const validType = type === "video"
-        ? file.type.startsWith("video/")
-        : file.type.startsWith("image/");
+    const extension = file.name.split(".").pop()?.toLowerCase() || "file";
+    const filePath = `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
 
-    if (!validType) {
-        throw new Error(
-            type === "video"
-                ? "Please choose a video file."
-                : "Please choose an image file."
-        );
-    }
-
-    const extension = file.name.includes(".")
-        ? file.name.split(".").pop().toLowerCase()
-        : "file";
-
-    const folder = type === "video" ? "videos" : "images";
-    const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
-    const filePath = `${folder}/${currentUser.id}/${uniqueName}`;
-
-    const { error } = await supabaseClient
-        .storage
+    const { error: uploadError } = await supabaseClient.storage
         .from("content-media")
         .upload(filePath, file, {
             cacheControl: "3600",
-            upsert: false,
-            contentType: file.type
+            upsert: false
         });
 
-    if (error) throw error;
+    if (uploadError) throw uploadError;
 
-    const { data } = supabaseClient
-        .storage
+    const { data } = supabaseClient.storage
         .from("content-media")
         .getPublicUrl(filePath);
 
@@ -880,31 +746,38 @@ async function uploadContentFile(file, type) {
 async function publishContent(event) {
     event.preventDefault();
 
-    const type = createType.value;
+    if (!currentUser) return;
+
+    const contentType = createType.value;
     const body = createBody.value.trim();
     const file = createFile.files[0];
 
     if (!body && !file) {
-        createStatus.textContent = "Write a caption or choose a file first.";
+        showStatus(createStatus, "Add some writing or choose a file.", true);
+        return;
+    }
+
+    if (!["post", "video"].includes(contentType)) {
+        showStatus(createStatus, "Choose a valid creation type.", true);
         return;
     }
 
     publishButton.disabled = true;
-    createStatus.textContent = "Getting your post ready...";
+    showStatus(createStatus, "Publishing...");
 
     try {
         let mediaUrl = null;
 
         if (file) {
-            mediaUrl = await uploadContentFile(file, type);
+            mediaUrl = await uploadContentFile(file, contentType);
         }
 
         const { error } = await supabaseClient
             .from("content")
             .insert({
                 user_id: currentUser.id,
-                content_type: type,
-                body,
+                content_type: contentType,
+                body: body || null,
                 media_url: mediaUrl,
                 is_published: true
             });
@@ -913,151 +786,446 @@ async function publishContent(event) {
 
         createForm.reset();
         updateFileOptions();
-        createStatus.textContent = "Your post is live.";
+        showStatus(createStatus, "Your creation has been posted.");
+
+        await loadFeed();
+        await loadNotifications();
+
+        setTimeout(() => {
+            if (createModal) createModal.hidden = true;
+            showStatus(createStatus, "");
+        }, 900);
+    } catch (error) {
+        showStatus(createStatus, error.message || "Couldn't publish your creation.", true);
+    } finally {
+        publishButton.disabled = false;
+    }
+}
+
+function updateNotificationCount() {
+    if (!notificationCount) return;
+
+    const unreadCount = notificationItems.filter(item => !item.is_read).length;
+
+    notificationCount.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+    notificationCount.hidden = unreadCount === 0;
+}
+
+function updateMuteDisplay() {
+    if (!muteNotificationsButton || !notificationMuteStatus) return;
+
+    muteNotificationsButton.textContent = notificationsMuted
+        ? "Unmute notifications"
+        : "Mute notifications";
+
+    notificationMuteStatus.textContent = notificationsMuted
+        ? "New notifications are paused."
+        : "You're receiving notifications.";
+}
+
+async function loadNotificationPreferences() {
+    if (!currentUser) return;
+
+    const { data, error } = await supabaseClient
+        .from("notification_preferences")
+        .select("is_muted")
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+
+    if (error) {
+        notificationsMuted = false;
+    } else {
+        notificationsMuted = data?.is_muted || false;
+    }
+
+    updateMuteDisplay();
+}
+
+async function toggleNotificationMute() {
+    if (!currentUser || !muteNotificationsButton) return;
+
+    const nextMutedState = !notificationsMuted;
+    muteNotificationsButton.disabled = true;
+
+    const { error } = await supabaseClient
+        .from("notification_preferences")
+        .upsert({
+            user_id: currentUser.id,
+            is_muted: nextMutedState,
+            updated_at: new Date().toISOString()
+        }, {
+            onConflict: "user_id"
+        });
+
+    muteNotificationsButton.disabled = false;
+
+    if (error) {
+        notificationMuteStatus.textContent = "Couldn't update that setting. Try again.";
+        return;
+    }
+
+    notificationsMuted = nextMutedState;
+    updateMuteDisplay();
+}
+
+function notificationMessage(item) {
+    const actor = item.actorName || "Someone";
+
+    if (item.notification_type === "comment") {
+        return `${actor} commented on your creation.`;
+    }
+
+    if (item.notification_type === "like") {
+        return `${actor} liked your creation.`;
+    }
+
+    if (item.notification_type === "favorite_post") {
+        return `${actor} posted something new.`;
+    }
+
+    return `${actor} interacted with your creations.`;
+}
+
+function notificationDate(value) {
+    if (!value) return "";
+
+    return new Date(value).toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+    });
+}
+
+async function markNotificationRead(notificationId) {
+    const notification = notificationItems.find(item => item.id === notificationId);
+
+    if (!notification || notification.is_read) return;
+
+    const { error } = await supabaseClient
+        .from("notifications")
+        .update({ is_read: true })
+        .eq("id", notificationId)
+        .eq("user_id", currentUser.id);
+
+    if (!error) {
+        notification.is_read = true;
+        updateNotificationCount();
+        renderNotifications();
+    }
+}
+
+async function openNotification(notification) {
+    await markNotificationRead(notification.id);
+
+    if (notificationsPanel) notificationsPanel.hidden = true;
+    if (notificationsButton) notificationsButton.setAttribute("aria-expanded", "false");
+
+    if (!notification.content_id) return;
+
+    let card = feedContainer.querySelector(
+        `[data-content-id="${notification.content_id}"]`
+    );
+
+    if (!card) {
+        currentFilter = "all";
+
+        filterButtons.forEach(button => {
+            button.classList.toggle("active", button.dataset.filter === "all");
+        });
 
         await loadFeed();
 
-        setTimeout(() => {
-            closeCreateModal();
-            createStatus.textContent = "";
-        }, 900);
-    } catch (error) {
-        console.error("Publishing error:", error);
-        createStatus.textContent =
-            error.message || "Couldn't publish your post. Please try again.";
+        card = feedContainer.querySelector(
+            `[data-content-id="${notification.content_id}"]`
+        );
     }
 
-    publishButton.disabled = false;
+    if (card) {
+        card.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+    }
+}
+
+function renderNotifications() {
+    if (!notificationList) return;
+
+    notificationList.innerHTML = "";
+
+    if (!notificationItems.length) {
+        notificationList.innerHTML = "<p class='notification-empty'>You're all caught up.</p>";
+        updateNotificationCount();
+        return;
+    }
+
+    notificationItems.forEach(notification => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = `notification-item ${notification.is_read ? "read" : "unread"}`;
+
+        const actorLink = notification.actor_id
+            ? getProfileLink(notification.actor_id)
+            : "#";
+
+        item.innerHTML = `
+            <span class="notification-message">${escapeHTML(notification.message)}</span>
+            ${notification.contentSummary
+                ? `<span class="notification-content">${escapeHTML(notification.contentSummary)}</span>`
+                : ""}
+            <span class="notification-date">${notificationDate(notification.created_at)}</span>
+        `;
+
+        item.addEventListener("click", () => {
+            openNotification(notification);
+        });
+
+        item.addEventListener("contextmenu", event => {
+            event.preventDefault();
+        });
+
+        notificationList.appendChild(item);
+    });
+
+    updateNotificationCount();
+}
+
+async function loadNotifications() {
+    if (!currentUser || !notificationList) return;
+
+    const { data, error } = await supabaseClient
+        .from("notifications")
+        .select("id, user_id, actor_id, notification_type, content_id, is_read, created_at")
+        .eq("user_id", currentUser.id)
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+    if (error) {
+        notificationList.innerHTML = "<p class='notification-empty'>Couldn't load notifications.</p>";
+        return;
+    }
+
+    const rows = data || [];
+    const actorIds = [...new Set(rows.map(item => item.actor_id).filter(Boolean))];
+    const contentIds = [...new Set(rows.map(item => item.content_id).filter(Boolean))];
+
+    let profilesById = {};
+    let contentById = {};
+
+    if (actorIds.length) {
+        const { data: profiles } = await supabaseClient
+            .from("profiles")
+            .select("id, username, display_name")
+            .in("id", actorIds);
+
+        (profiles || []).forEach(profile => {
+            profilesById[profile.id] = profile;
+        });
+    }
+
+    if (contentIds.length) {
+        const { data: content } = await supabaseClient
+            .from("content")
+            .select("id, body, content_type")
+            .in("id", contentIds);
+
+        (content || []).forEach(item => {
+            contentById[item.id] = item;
+        });
+    }
+
+    notificationItems = rows.map(item => {
+        const actor = profilesById[item.actor_id];
+        const content = contentById[item.content_id];
+
+        return {
+            ...item,
+            actorName: getProfileName(actor),
+            message: notificationMessage({
+                ...item,
+                actorName: getProfileName(actor)
+            }),
+            contentSummary: content?.body
+                ? content.body.slice(0, 90)
+                : content
+                    ? `Your ${content.content_type}`
+                    : ""
+        };
+    });
+
+    renderNotifications();
+}
+
+function toggleNotificationsPanel() {
+    if (!notificationsPanel) return;
+
+    const willOpen = notificationsPanel.hidden;
+
+    notificationsPanel.hidden = !willOpen;
+    notificationsButton.setAttribute("aria-expanded", String(willOpen));
+
+    if (willOpen) {
+        loadNotifications();
+    }
 }
 
 async function loadHome() {
     if (!supabaseClient) {
-        showMessage(feedContainer, "JEEF couldn't connect to Supabase.");
-        usernameDisplay.textContent = "Couldn't load account";
-        console.error("window.supabaseClient was not found. Check js/supabase.js.");
+        window.location.href = "../index.html";
         return;
     }
 
-    try {
-        const { data, error } = await supabaseClient.auth.getSession();
+    const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
 
-        if (error) throw error;
-
-        if (!data.session) {
-            window.location.replace("../index.html");
-            return;
-        }
-
-        currentUser = data.session.user;
-
-        const { data: profile, error: profileError } = await supabaseClient
-            .from("profiles")
-            .select("username, ui_preferences")
-            .eq("id", currentUser.id)
-            .maybeSingle();
-
-        if (profileError) {
-            console.error("Profile loading error:", profileError);
-        }
-
-        const username =
-            profile?.username ||
-            currentUser.user_metadata?.username ||
-            "there";
-
-        usernameDisplay.textContent = username;
-        welcomeMessage.textContent = `Good to see you, ${username}.`;
-
-        const preferences = profile?.ui_preferences || {};
-        window.jeefUIPreferences = preferences;
-        applyUISettings(preferences);
-
-        await loadUserRelationships();
-        await loadFeed();
-    } catch (error) {
-        console.error("JEEF homepage error:", error);
-        usernameDisplay.textContent = "Couldn't load account";
-        showMessage(feedContainer, "Something went wrong while loading JEEF. Refresh the page to try again.");
+    if (sessionError || !sessionData.session) {
+        window.location.href = "../index.html";
+        return;
     }
+
+    currentUser = sessionData.session.user;
+
+    const { data: profile } = await supabaseClient
+        .from("profiles")
+        .select("username, display_name, ui_preferences")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+    if (usernameDisplay) {
+        usernameDisplay.textContent = profile?.display_name ||
+            profile?.username ||
+            currentUser.email ||
+            "Creator";
+    }
+
+    if (welcomeMessage) {
+        welcomeMessage.textContent = profile?.display_name
+            ? `Good to have you here, ${profile.display_name}.`
+            : "Good to have you here.";
+    }
+
+    applyUISettings(profile?.ui_preferences || {});
+
+    await loadUserRelationships();
+    await loadFeed();
+    await loadNotificationPreferences();
+    await loadNotifications();
 }
 
 filterButtons.forEach(button => {
     button.addEventListener("click", () => {
-        currentFilter = button.dataset.filter;
+        currentFilter = button.dataset.filter || "all";
 
-        filterButtons.forEach(item => {
-            item.classList.toggle("active", item === button);
+        filterButtons.forEach(filterButton => {
+            filterButton.classList.toggle("active", filterButton === button);
         });
 
         renderFeed();
     });
 });
 
-refreshButton.addEventListener("click", async () => {
-    refreshButton.disabled = true;
-    refreshButton.textContent = "Refreshing...";
+if (refreshButton) {
+    refreshButton.addEventListener("click", async () => {
+        refreshButton.disabled = true;
+        await loadUserRelationships();
+        await loadFeed();
+        refreshButton.disabled = false;
+    });
+}
 
-    await loadUserRelationships();
-    await loadFeed();
+if (profileButton) {
+    profileButton.addEventListener("click", () => {
+        window.location.href = "../profile/profile.html";
+    });
+}
 
-    refreshButton.disabled = false;
-    refreshButton.textContent = "Refresh";
-});
+if (settingsButton) {
+    settingsButton.addEventListener("click", () => {
+        window.location.href = "../settings/settings.html";
+    });
+}
 
-profileButton.addEventListener("click", () => {
-    window.location.href = "../profile/profile.html";
-});
+if (favoritesButton) {
+    favoritesButton.addEventListener("click", () => {
+        if (!favoritesPanel) return;
 
-settingsButton.addEventListener("click", () => {
-    window.location.href = "../settings/settings.html";
-});
+        favoritesPanel.hidden = !favoritesPanel.hidden;
 
-homeButton.addEventListener("click", () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-});
+        if (!favoritesPanel.hidden) {
+            loadFavorites();
+        }
+    });
+}
 
-favoritesButton.addEventListener("click", async () => {
-    favoritesPanel.hidden = !favoritesPanel.hidden;
+if (closeFavoritesButton) {
+    closeFavoritesButton.addEventListener("click", () => {
+        favoritesPanel.hidden = true;
+    });
+}
 
-    if (!favoritesPanel.hidden) {
-        await loadFavorites();
-    }
-});
+if (createButton) {
+    createButton.addEventListener("click", () => {
+        createModal.hidden = false;
+        showStatus(createStatus, "");
+    });
+}
 
-closeFavoritesButton.addEventListener("click", () => {
-    favoritesPanel.hidden = true;
-});
+if (createType) {
+    createType.addEventListener("change", updateFileOptions);
+}
 
-createButton.addEventListener("click", openCreateModal);
-closeCreateButton.addEventListener("click", closeCreateModal);
-createType.addEventListener("change", updateFileOptions);
-createForm.addEventListener("submit", publishContent);
+if (createForm) {
+    createForm.addEventListener("submit", publishContent);
+}
 
-createModal.addEventListener("click", event => {
-    if (event.target === createModal) closeCreateModal();
-});
+if (notificationsButton) {
+    notificationsButton.addEventListener("click", toggleNotificationsPanel);
+}
+
+if (closeNotificationsButton) {
+    closeNotificationsButton.addEventListener("click", () => {
+        notificationsPanel.hidden = true;
+        notificationsButton.setAttribute("aria-expanded", "false");
+    });
+}
+
+if (muteNotificationsButton) {
+    muteNotificationsButton.addEventListener("click", toggleNotificationMute);
+}
 
 document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !createModal.hidden) {
-        closeCreateModal();
+    if (event.key === "Escape") {
+        if (notificationsPanel && !notificationsPanel.hidden) {
+            notificationsPanel.hidden = true;
+            notificationsButton?.setAttribute("aria-expanded", "false");
+        }
+
+        if (createModal && !createModal.hidden) {
+            createModal.hidden = true;
+        }
+
+        if (favoritesPanel && !favoritesPanel.hidden) {
+            favoritesPanel.hidden = true;
+        }
     }
 });
 
-logoutButton.addEventListener("click", async () => {
-    logoutButton.disabled = true;
-    logoutButton.textContent = "Logging out...";
+if (logoutButton) {
+    logoutButton.addEventListener("click", async () => {
+        logoutButton.disabled = true;
 
-    const { error } = await supabaseClient.auth.signOut();
+        await supabaseClient.auth.signOut();
 
-    if (error) {
-        logoutButton.disabled = false;
-        logoutButton.textContent = "Log out";
-        window.alert(error.message);
-        return;
-    }
-
-    window.location.replace("../index.html");
-});
+        window.location.href = "../index.html";
+    });
+}
 
 updateFileOptions();
 loadHome();
+
+window.setInterval(() => {
+    if (currentUser) {
+        loadNotifications();
+    }
+}, 45000);

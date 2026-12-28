@@ -1,4 +1,5 @@
- :root {
+ 
+:root {
     --page: #101010;
     --panel: #191919;
     --panel-alt: #222222;
@@ -51,6 +52,7 @@ button:disabled {
 }
 
 .topbar {
+    position: relative;
     width: 100%;
     min-height: 76px;
     padding: 0 5%;
@@ -230,7 +232,9 @@ button:disabled {
     padding-top: 22px;
 }
 
-.feed-message {
+.feed-message,
+.feed-loading,
+.feed-empty {
     grid-column: 1 / -1;
     padding: 55px 20px;
     color: var(--muted);
@@ -253,14 +257,14 @@ button:disabled {
     padding: 16px;
 }
 
-.creator-info {
+.feed-creator {
     display: flex;
     flex-direction: column;
     gap: 5px;
     min-width: 0;
 }
 
-.creator-link {
+.creator-name {
     color: var(--text);
     font-size: 14px;
     font-weight: 700;
@@ -268,9 +272,7 @@ button:disabled {
     overflow-wrap: anywhere;
 }
 
-.creator-link:hover,
-.favorite-person:hover,
-.comment-author:hover {
+.creator-name:hover {
     text-decoration: underline;
 }
 
@@ -301,6 +303,10 @@ button:disabled {
     background: #090909;
 }
 
+video.feed-media {
+    color-scheme: dark;
+}
+
 .feed-card-footer {
     display: flex;
     flex-wrap: wrap;
@@ -310,7 +316,7 @@ button:disabled {
     border-top: 1px solid var(--border);
 }
 
-.content-type {
+.feed-type {
     margin-right: auto;
     color: var(--muted);
     font-size: 11px;
@@ -318,64 +324,84 @@ button:disabled {
     letter-spacing: 1px;
 }
 
-.action-button {
+.feed-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.feed-actions button {
+    appearance: none;
     min-height: 32px;
     padding: 7px 10px;
+    border: 1px solid var(--border);
+    background: #191919;
+    color: #eeeeee;
+    font: inherit;
     font-size: 12px;
+    cursor: pointer;
+    text-decoration: none;
 }
 
-.action-button.selected {
-    color: var(--button-text);
-    background: var(--button);
-    border-color: var(--button);
+.feed-actions button:hover {
+    background: #303030;
 }
 
-.comments-section {
+.feed-actions button.active {
+    background: #eeeeee;
+    color: #111111;
+    border-color: #eeeeee;
+}
+
+.feed-actions button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.comments-area {
     padding: 16px;
     background: var(--panel);
     border-top: 1px solid var(--border);
+    color: var(--text);
 }
 
-.comments-section h3 {
-    margin: 0 0 15px;
-    font-size: 15px;
-}
-
-.comment-list {
+.comments-list {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    margin-bottom: 15px;
+    margin-bottom: 16px;
+}
+
+.comments-list > p {
+    color: var(--muted);
+    font-size: 13px;
 }
 
 .comment {
-    padding: 12px;
+    padding: 13px;
     background: var(--panel-alt);
     border: 1px solid var(--border);
 }
 
-.comment-top {
+.comment-content {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 8px;
+    flex-direction: column;
+    gap: 8px;
 }
 
-.comment-author {
+.comment-content a {
+    width: fit-content;
     color: var(--text);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     text-decoration: none;
 }
 
-.comment-date,
-.comment-status {
-    color: var(--muted);
-    font-size: 11px;
+.comment-content a:hover {
+    text-decoration: underline;
 }
 
-.comment-body {
+.comment-content span {
     color: var(--text);
     font-size: 13px;
     line-height: 1.5;
@@ -383,45 +409,66 @@ button:disabled {
     overflow-wrap: anywhere;
 }
 
-.delete-comment-button {
-    min-height: 27px;
-    margin-top: 9px;
-    padding: 4px 8px;
+.comment-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    color: var(--muted);
     font-size: 11px;
+}
+
+.comment-meta button {
+    min-height: 27px;
+    padding: 5px 9px;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    font-size: 11px;
+}
+
+.comment-meta button:hover {
+    color: var(--button-text);
+    background: var(--button);
 }
 
 .comment-form {
     display: flex;
-    flex-direction: column;
-    gap: 9px;
+    gap: 8px;
+    margin-top: 15px;
 }
 
-.comment-input {
-    width: 100%;
-    min-height: 65px;
-    padding: 11px;
-    resize: vertical;
+.comment-form input {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 10px;
     color: var(--text);
     background: #101010;
     border: 1px solid var(--border);
     outline: none;
 }
 
-.comment-input:focus,
-.create-modal input:focus,
-.create-modal textarea:focus,
-.create-modal select:focus {
+.comment-form input:focus {
     border-color: #aaaaaa;
 }
 
-.comment-submit {
-    align-self: flex-start;
+.comment-form button {
+    min-width: 65px;
+    padding: 9px 14px;
+    color: var(--button-text);
+    background: var(--button);
+    border: 1px solid var(--button);
+    cursor: pointer;
 }
 
-.small-message {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.5;
+.comment-form button:hover {
+    opacity: 0.8;
+}
+
+.comment-form button:disabled {
+    opacity: 0.5;
 }
 
 .side-panel {
@@ -502,14 +549,32 @@ button:disabled {
 .favorites-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 0;
 }
 
-.favorite-person {
-    color: var(--text);
+.favorite-creator,
+.favorite-creator:link,
+.favorite-creator:visited,
+.favorite-creator:active {
+    display: block;
+    width: 100%;
+    padding: 10px 0;
+    color: var(--ui-text, var(--text)) !important;
     font-size: 13px;
-    text-decoration: none;
+    text-decoration: none !important;
     overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--ui-border, var(--border));
+}
+
+.favorite-creator:hover {
+    color: var(--ui-text, var(--text)) !important;
+    background: var(--ui-panel-alt, var(--panel-alt));
+    text-decoration: underline !important;
+}
+
+.favorite-creator:focus-visible {
+    outline: 1px solid var(--ui-text, var(--text));
+    outline-offset: 3px;
 }
 
 .modal-backdrop {
@@ -581,6 +646,12 @@ button:disabled {
     font-size: 12px;
 }
 
+.create-modal input:focus,
+.create-modal textarea:focus,
+.create-modal select:focus {
+    border-color: #aaaaaa;
+}
+
 .form-note,
 .form-status {
     margin: 0;
@@ -595,112 +666,6 @@ button:disabled {
 
 .create-modal .create-button {
     margin-top: 8px;
-}
-
-@media (max-width: 850px) {
-    .home-layout {
-        grid-template-columns: minmax(0, 1fr) 245px;
-        gap: 16px;
-    }
-
-    .feed-display {
-        padding: 18px;
-    }
-
-    .side-panel {
-        padding: 18px;
-    }
-
-    .feed-container {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media (max-width: 650px) {
-    .topbar {
-        min-height: 65px;
-        padding: 0 4%;
-    }
-
-    .logo {
-        font-size: 23px;
-    }
-
-    .top-actions {
-        gap: 5px;
-    }
-
-    .top-actions button {
-        min-height: 34px;
-        padding: 7px 9px;
-        font-size: 11px;
-    }
-
-    .home-layout {
-        width: 94%;
-        margin: 25px auto;
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-    }
-
-    .feed-section,
-    .side-panel {
-        width: 100%;
-    }
-
-    .side-panel {
-        position: static;
-        order: 0;
-    }
-
-    .feed-heading {
-        align-items: flex-start;
-    }
-
-    .feed-heading h1 {
-        font-size: 27px;
-    }
-}
-
-@media (max-width: 500px) {
-    .feed-toolbar {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .feed-toolbar .create-button {
-        width: 100%;
-    }
-
-    .feed-heading {
-        flex-direction: column;
-    }
-
-    .feed-heading .secondary-button {
-        width: 100%;
-    }
-
-    .feed-card-footer {
-        gap: 6px;
-    }
-
-    .action-button {
-        padding: 7px 8px;
-        font-size: 11px;
-    }
-
-    .modal-backdrop {
-        padding: 10px;
-    }
-
-    .create-modal {
-        padding: 18px;
-    }
-}
-
-.topbar {
-    position: relative;
 }
 
 .notification-count {
@@ -835,7 +800,79 @@ button:disabled {
     text-align: center;
 }
 
+.notifications-panel[hidden] {
+    display: none !important;
+}
+
+.notifications-panel:not([hidden]) {
+    display: flex !important;
+}
+
+@media (max-width: 850px) {
+    .home-layout {
+        grid-template-columns: minmax(0, 1fr) 245px;
+        gap: 16px;
+    }
+
+    .feed-display {
+        padding: 18px;
+    }
+
+    .side-panel {
+        padding: 18px;
+    }
+
+    .feed-container {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 650px) {
+    .topbar {
+        min-height: 65px;
+        padding: 0 4%;
+    }
+
+    .logo {
+        font-size: 23px;
+    }
+
+    .top-actions {
+        gap: 5px;
+    }
+
+    .top-actions button {
+        min-height: 34px;
+        padding: 7px 9px;
+        font-size: 11px;
+    }
+
+    .home-layout {
+        width: 94%;
+        margin: 25px auto;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .feed-section,
+    .side-panel {
+        width: 100%;
+    }
+
+    .side-panel {
+        position: static;
+        order: 0;
+    }
+
+    .feed-heading {
+        align-items: flex-start;
+    }
+
+    .feed-heading h1 {
+        font-size: 27px;
+    }
+
     .notifications-panel {
         right: 3%;
         width: 94%;
@@ -848,44 +885,46 @@ button:disabled {
     }
 }
 
-.notifications-panel[hidden] {
-    display: none !important;
-}
+@media (max-width: 500px) {
+    .feed-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 
-.notifications-panel:not([hidden]) {
-    display: block !important;
-}
+    .feed-toolbar .create-button {
+        width: 100%;
+    }
 
-.feed-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
+    .feed-heading {
+        flex-direction: column;
+    }
 
-.feed-actions button {
-    appearance: none;
-    border: 1px solid var(--border, #353535);
-    background: #191919;
-    color: #eeeeee;
-    padding: 9px 13px;
-    font: inherit;
-    font-size: 14px;
-    cursor: pointer;
-    border-radius: 0 !important;
-    text-decoration: none;
-}
+    .feed-heading .secondary-button {
+        width: 100%;
+    }
 
-.feed-actions button:hover {
-    background: #303030;
-}
+    .feed-card-footer {
+        gap: 6px;
+    }
 
-.feed-actions button.active {
-    background: #eeeeee;
-    color: #111111;
-    border-color: #eeeeee;
-}
+    .feed-actions button {
+        padding: 7px 8px;
+        font-size: 11px;
+    }
 
-.feed-actions button:disabled {
-    opacity: 0.5;
-    cursor: wait;
+    .comment-form {
+        flex-direction: column;
+    }
+
+    .comment-form button {
+        min-height: 40px;
+    }
+
+    .modal-backdrop {
+        padding: 10px;
+    }
+
+    .create-modal {
+        padding: 18px;
+    }
 }

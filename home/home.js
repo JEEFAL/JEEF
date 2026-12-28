@@ -45,6 +45,7 @@ let favoriteCreators = new Set();
 let commentCounts = {};
 let notificationsMuted = false;
 let notificationItems = [];
+let loadingNotifications = false;
 
 const themeColors = {
     dark: {
@@ -118,6 +119,10 @@ function showStatus(element, message, isError = false) {
     element.style.color = isError ? "#d77b7b" : "";
 }
 
+function publicTable(tableName) {
+    return supabaseClient.schema("public").from(tableName);
+}
+
 function installAppearanceStyles() {
     if (document.getElementById("jeefAppearanceStyles")) return;
 
@@ -188,7 +193,13 @@ function installAppearanceStyles() {
             background-color: var(--ui-panel-alt);
         }
 
-        .feed-card a, .notification-item a, .favorite-creator a {
+        .feed-card a, .notification-item a, .favorite-creator {
+            color: var(--ui-text);
+        }
+
+        .favorite-creator:visited,
+        .favorite-creator:active,
+        .favorite-creator:hover {
             color: var(--ui-text);
         }
 
@@ -239,8 +250,12 @@ async function loadUserRelationships() {
     if (!currentUser) return;
 
     const [likesResult, favoritesResult] = await Promise.all([
-        supabaseClient.from("content_likes").select("content_id").eq("user_id", currentUser.id),
-        supabaseClient.from("follows").select("following_id").eq("follower_id", currentUser.id)
+        publicTable("content_likes")
+            .select("content_id")
+            .eq("user_id", currentUser.id),
+        publicTable("follows")
+            .select("following_id")
+            .eq("follower_id", currentUser.id)
     ]);
 
     if (!likesResult.error) {
@@ -257,8 +272,7 @@ async function loadFeed() {
 
     feedContainer.innerHTML = "<p class='feed-loading'>Loading creations...</p>";
 
-    const { data, error } = await supabaseClient
-        .from("content")
+    const { data, error } = await publicTable("content")
         .select("id, user_id, content_type, body, media_url, is_published, created_at")
         .eq("is_published", true)
         .order("created_at", { ascending: false })
@@ -276,8 +290,7 @@ async function loadFeed() {
     const profilesById = {};
 
     if (creatorIds.length) {
-        const { data: profiles } = await supabaseClient
-            .from("profiles")
+        const { data: profiles } = await publicTable("profiles")
             .select("id, username, display_name")
             .in("id", creatorIds);
 
@@ -290,8 +303,7 @@ async function loadFeed() {
     commentCounts = {};
 
     if (contentIds.length) {
-        const { data: comments } = await supabaseClient
-            .from("content_comments")
+        const { data: comments } = await publicTable("content_comments")
             .select("content_id")
             .in("content_id", contentIds);
 
@@ -301,7 +313,9 @@ async function loadFeed() {
     }
 
     const { data: likes } = contentIds.length
-        ? await supabaseClient.from("content_likes").select("content_id").in("content_id", contentIds)
+        ? await publicTable("content_likes")
+            .select("content_id")
+            .in("content_id", contentIds)
         : { data: [] };
 
     const likeCounts = {};
@@ -333,7 +347,7 @@ function createFeedCard(item) {
 
     const mediaHTML = item.media_url
         ? item.content_type === "video"
-            ? `<video class="feed-media" src="${escapeHTML(item.media_url)}" controls playsinline></video>`
+            ? `<video class="feed-media" src="${escapeHTML(item.media_url)}" controls playsinline preload="metadata"></video>`
             : `<img class="feed-media" src="${escapeHTML(item.media_url)}" alt="Creation by ${escapeHTML(creatorName)}" loading="lazy">`
         : "";
 
@@ -363,6 +377,20 @@ function createFeedCard(item) {
         </div>
         <div class="comments-area" hidden></div>
     `;
+
+    const video = card.querySelector("video.feed-media");
+
+    if (video) {
+        video.muted = false;
+        video.defaultMuted = false;
+        video.volume = 1;
+
+        video.addEventListener("loadedmetadata", () => {
+            video.muted = false;
+            video.defaultMuted = false;
+            video.volume = 1;
+        });
+    }
 
     card.querySelector('[data-action="like"]').addEventListener("click", () => toggleLike(item, card));
 
@@ -410,8 +438,7 @@ async function toggleLike(item, card) {
     button.disabled = true;
 
     if (likedContent.has(item.id)) {
-        const { error } = await supabaseClient
-            .from("content_likes")
+        const { error } = await publicTable("content_likes")
             .delete()
             .eq("content_id", item.id)
             .eq("user_id", currentUser.id);
@@ -423,8 +450,7 @@ async function toggleLike(item, card) {
             console.error("Unlike error:", error);
         }
     } else {
-        const { error } = await supabaseClient
-            .from("content_likes")
+        const { error } = await publicTable("content_likes")
             .insert({ content_id: item.id, user_id: currentUser.id });
 
         if (!error) {
@@ -446,8 +472,7 @@ async function toggleFavorite(creatorId, button) {
     button.disabled = true;
 
     if (favoriteCreators.has(creatorId)) {
-        const { error } = await supabaseClient
-            .from("follows")
+        const { error } = await publicTable("follows")
             .delete()
             .eq("follower_id", currentUser.id)
             .eq("following_id", creatorId);
@@ -455,8 +480,7 @@ async function toggleFavorite(creatorId, button) {
         if (!error) favoriteCreators.delete(creatorId);
         else console.error("Unfavorite error:", error);
     } else {
-        const { error } = await supabaseClient
-            .from("follows")
+        const { error } = await publicTable("follows")
             .insert({ follower_id: currentUser.id, following_id: creatorId });
 
         if (!error) favoriteCreators.add(creatorId);
@@ -473,8 +497,7 @@ async function toggleFavorite(creatorId, button) {
 async function loadComments(item, area) {
     area.innerHTML = "<p>Loading comments...</p>";
 
-    const { data: comments, error } = await supabaseClient
-        .from("content_comments")
+    const { data: comments, error } = await publicTable("content_comments")
         .select("id, user_id, body, created_at")
         .eq("content_id", item.id)
         .order("created_at", { ascending: true });
@@ -489,8 +512,7 @@ async function loadComments(item, area) {
     const profilesById = {};
 
     if (authorIds.length) {
-        const { data: profiles } = await supabaseClient
-            .from("profiles")
+        const { data: profiles } = await publicTable("profiles")
             .select("id, username, display_name")
             .in("id", authorIds);
 
@@ -507,7 +529,7 @@ async function loadComments(item, area) {
                 const link = getProfileLink(comment.user_id);
 
                 return `
-                    <div class="comment" data-comment-id="${comment.id}">
+                    <div class="comment" data-comment-id="${escapeHTML(comment.id)}">
                         <div class="comment-content">
                             <a href="${link}">${escapeHTML(author)}</a>
                             <span>${escapeHTML(comment.body)}</span>
@@ -515,7 +537,7 @@ async function loadComments(item, area) {
                         <div class="comment-meta">
                             <span>${formatDate(comment.created_at)}</span>
                             ${comment.user_id === currentUser.id
-                                ? `<button data-delete-comment="${comment.id}">Delete</button>`
+                                ? `<button data-delete-comment="${escapeHTML(comment.id)}">Delete</button>`
                                 : ""}
                         </div>
                     </div>
@@ -545,8 +567,7 @@ async function loadComments(item, area) {
         const sendButton = form.querySelector("button");
         sendButton.disabled = true;
 
-        const { error: insertError } = await supabaseClient
-            .from("content_comments")
+        const { error: insertError } = await publicTable("content_comments")
             .insert({ content_id: item.id, user_id: currentUser.id, body });
 
         sendButton.disabled = false;
@@ -564,13 +585,13 @@ async function loadComments(item, area) {
 
         if (commentButton) commentButton.textContent = `Comments (${item.commentCount})`;
 
-        loadComments(item, area);
+        await loadComments(item, area);
+        await loadNotifications();
     });
 }
 
 async function deleteComment(commentId, item, area) {
-    const { error } = await supabaseClient
-        .from("content_comments")
+    const { error } = await publicTable("content_comments")
         .delete()
         .eq("id", commentId)
         .eq("user_id", currentUser.id);
@@ -596,8 +617,7 @@ async function loadFavorites() {
 
     favoritesList.innerHTML = "<p>Loading favorites...</p>";
 
-    const { data: follows, error } = await supabaseClient
-        .from("follows")
+    const { data: follows, error } = await publicTable("follows")
         .select("following_id")
         .eq("follower_id", currentUser.id);
 
@@ -614,8 +634,7 @@ async function loadFavorites() {
         return;
     }
 
-    const { data: profiles, error: profilesError } = await supabaseClient
-        .from("profiles")
+    const { data: profiles, error: profilesError } = await publicTable("profiles")
         .select("id, username, display_name")
         .in("id", creatorIds);
 
@@ -701,8 +720,7 @@ async function publishContent(event) {
     try {
         const mediaUrl = file ? await uploadContentFile(file, contentType) : null;
 
-        const { error } = await supabaseClient
-            .from("content")
+        const { error } = await publicTable("content")
             .insert({
                 user_id: currentUser.id,
                 content_type: contentType,
@@ -756,8 +774,7 @@ function updateMuteDisplay() {
 async function loadNotificationPreferences() {
     if (!currentUser) return;
 
-    const { data, error } = await supabaseClient
-        .from("notification_preferences")
+    const { data, error } = await publicTable("notification_preferences")
         .select("is_muted")
         .eq("user_id", currentUser.id)
         .maybeSingle();
@@ -765,10 +782,16 @@ async function loadNotificationPreferences() {
     if (error) {
         console.error("Notification preference loading error:", error);
         notificationsMuted = false;
-    } else {
-        notificationsMuted = data?.is_muted || false;
+
+        if (notificationMuteStatus) {
+            notificationMuteStatus.textContent = "Notification settings are temporarily unavailable.";
+        }
+
+        updateMuteDisplay();
+        return;
     }
 
+    notificationsMuted = Boolean(data?.is_muted);
     updateMuteDisplay();
 }
 
@@ -778,8 +801,7 @@ async function toggleNotificationMute() {
     const nextMutedState = !notificationsMuted;
     muteNotificationsButton.disabled = true;
 
-    const { error } = await supabaseClient
-        .from("notification_preferences")
+    const { error } = await publicTable("notification_preferences")
         .upsert({
             user_id: currentUser.id,
             is_muted: nextMutedState,
@@ -790,7 +812,11 @@ async function toggleNotificationMute() {
 
     if (error) {
         console.error("Notification preference error:", error);
-        notificationMuteStatus.textContent = `Couldn't update that setting: ${error.message}`;
+
+        if (notificationMuteStatus) {
+            notificationMuteStatus.textContent = "Couldn't save this setting. The notification settings table is currently unavailable.";
+        }
+
         return;
     }
 
@@ -801,9 +827,17 @@ async function toggleNotificationMute() {
 function notificationMessage(item) {
     const actor = item.actorName || "Someone";
 
-    if (item.notification_type === "comment") return `${actor} commented on your creation.`;
-    if (item.notification_type === "like") return `${actor} liked your creation.`;
-    if (item.notification_type === "favorite_post") return `${actor} posted something new.`;
+    if (item.notification_type === "comment") {
+        return `${actor} commented on your creation.`;
+    }
+
+    if (item.notification_type === "like") {
+        return `${actor} liked your creation.`;
+    }
+
+    if (item.notification_type === "favorite_post") {
+        return `${actor} posted something new.`;
+    }
 
     return `${actor} interacted with your creations.`;
 }
@@ -819,13 +853,149 @@ function notificationDate(value) {
     });
 }
 
+async function loadNotifications() {
+    if (!currentUser || !notificationList || loadingNotifications) return;
+
+    loadingNotifications = true;
+
+    const previouslyLoaded = notificationItems.length;
+
+    if (!previouslyLoaded) {
+        notificationList.innerHTML = "<p class='notification-empty'>Loading notifications...</p>";
+    }
+
+    try {
+        const { data: notifications, error } = await publicTable("notifications")
+            .select("id, user_id, notification_type, actor_id, content_id, is_read, created_at")
+            .eq("user_id", currentUser.id)
+            .order("created_at", { ascending: false })
+            .limit(50);
+
+        if (error) {
+            console.error("Notifications loading error:", error);
+            notificationList.innerHTML = `
+                <p class="notification-empty">
+                    Notifications couldn't load. Supabase is currently rejecting access to the notifications table.
+                </p>
+            `;
+            updateNotificationCount();
+            return;
+        }
+
+        const rows = notifications || [];
+        const actorIds = [...new Set(rows.map(item => item.actor_id).filter(Boolean))];
+        const contentIds = [...new Set(rows.map(item => item.content_id).filter(Boolean))];
+
+        const profilesById = {};
+        const contentById = {};
+
+        const requests = [];
+
+        if (actorIds.length) {
+            requests.push(
+                publicTable("profiles")
+                    .select("id, username, display_name")
+                    .in("id", actorIds)
+                    .then(result => {
+                        if (!result.error) {
+                            (result.data || []).forEach(profile => {
+                                profilesById[profile.id] = profile;
+                            });
+                        }
+                    })
+            );
+        }
+
+        if (contentIds.length) {
+            requests.push(
+                publicTable("content")
+                    .select("id, body, content_type")
+                    .in("id", contentIds)
+                    .then(result => {
+                        if (!result.error) {
+                            (result.data || []).forEach(content => {
+                                contentById[content.id] = content;
+                            });
+                        }
+                    })
+            );
+        }
+
+        await Promise.all(requests);
+
+        notificationItems = rows.map(item => {
+            const actorProfile = profilesById[item.actor_id];
+            const content = contentById[item.content_id];
+
+            return {
+                ...item,
+                actorName: getProfileName(actorProfile),
+                contentSummary: content
+                    ? content.body || `${content.content_type || "Creation"}`
+                    : "",
+                message: notificationMessage({
+                    ...item,
+                    actorName: getProfileName(actorProfile)
+                })
+            };
+        });
+
+        renderNotifications();
+    } catch (error) {
+        console.error("Unexpected notification error:", error);
+        notificationList.innerHTML = "<p class='notification-empty'>Something went wrong while loading notifications.</p>";
+    } finally {
+        loadingNotifications = false;
+    }
+}
+
+function renderNotifications() {
+    if (!notificationList) return;
+
+    notificationList.innerHTML = "";
+
+    if (!notificationItems.length) {
+        notificationList.innerHTML = "<p class='notification-empty'>You're all caught up.</p>";
+        updateNotificationCount();
+        return;
+    }
+
+    notificationItems.forEach(notification => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = `notification-item ${notification.is_read ? "read" : "unread"}`;
+
+        const message = document.createElement("span");
+        message.className = "notification-message";
+        message.textContent = notification.message;
+
+        item.appendChild(message);
+
+        if (notification.contentSummary) {
+            const summary = document.createElement("span");
+            summary.className = "notification-detail";
+            summary.textContent = notification.contentSummary;
+            item.appendChild(summary);
+        }
+
+        const date = document.createElement("span");
+        date.className = "notification-date";
+        date.textContent = notificationDate(notification.created_at);
+        item.appendChild(date);
+
+        item.addEventListener("click", () => openNotification(notification));
+        notificationList.appendChild(item);
+    });
+
+    updateNotificationCount();
+}
+
 async function markNotificationRead(notificationId) {
     const notification = notificationItems.find(item => item.id === notificationId);
 
     if (!notification || notification.is_read) return;
 
-    const { error } = await supabaseClient
-        .from("notifications")
+    const { error } = await publicTable("notifications")
         .update({ is_read: true })
         .eq("id", notificationId)
         .eq("user_id", currentUser.id);
@@ -846,7 +1016,7 @@ async function openNotification(notification) {
     if (notificationsPanel) notificationsPanel.hidden = true;
     if (notificationsButton) notificationsButton.setAttribute("aria-expanded", "false");
 
-    if (!notification.content_id) return;
+    if (!notification.content_id || !feedContainer) return;
 
     let card = feedContainer.querySelector(`[data-content-id="${notification.content_id}"]`);
 
@@ -862,101 +1032,9 @@ async function openNotification(notification) {
         card = feedContainer.querySelector(`[data-content-id="${notification.content_id}"]`);
     }
 
-    if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
-}
-
-function renderNotifications() {
-    if (!notificationList) return;
-
-    notificationList.innerHTML = "";
-
-    if (!notificationItems.length) {
-        notificationList.innerHTML = "<p class='notification-empty'>You're all caught up.</p>";
-        updateNotificationCount();
-        return;
+    if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
     }
-
-    notificationItems.forEach(notification => {
-        const item = document.createElement("button");
-        item.type = "button";
-        item.className = `notification-item ${notification.is_read ? "read" : "unread"}`;
-
-        item.innerHTML = `
-            <span class="notification-message">${escapeHTML(notification.message)}</span>
-            ${notification.contentSummary
-                ? `<span class="notification-content">${escapeHTML(notification.contentSummary)}</span>`
-                : ""}
-            <span class="notification-date">${notificationDate(notification.created_at)}</span>
-        `;
-
-        item.addEventListener("click", () => openNotification(notification));
-        notificationList.appendChild(item);
-    });
-
-    updateNotificationCount();
-}
-
-async function loadNotifications() {
-    if (!currentUser || !notificationList) return;
-
-    notificationList.innerHTML = "<p>Testing notification API...</p>";
-
-    const { data: authData, error: authError } =
-        await supabaseClient.auth.getSession();
-
-    const session = authData?.session;
-    const token = session?.access_token;
-
-    if (!token) {
-        notificationList.innerHTML = `
-            <p>Session: Missing</p>
-            <p>Session error: ${escapeHTML(authError?.message || "No access token found.")}</p>
-        `;
-        return;
-    }
-
-    const apiKey = "sb_publishable_cqtP8EHjrGeV2TOwii9YEg_pHtxGC8E";
-    const apiUrl = "https://kubdgzbplyycqzbxinys.supabase.co/rest/v1";
-
-    async function testTable(table) {
-        try {
-            const response = await fetch(
-                `${apiUrl}/${table}?select=*&limit=1`,
-                {
-                    method: "GET",
-                    headers: {
-                        "apikey": apiKey,
-                        "Authorization": `Bearer ${token}`,
-                        "Accept": "application/json"
-                    }
-                }
-            );
-
-            const responseText = await response.text();
-
-            return {
-                status: response.status,
-                response: responseText || "Empty response"
-            };
-        } catch (error) {
-            return {
-                status: "Fetch failed",
-                response: error.message
-            };
-        }
-    }
-
-    const notificationsTest = await testTable("notifications");
-    const preferencesTest = await testTable("notification_preferences");
-
-    notificationList.innerHTML = `
-        <p>Session: ${session ? "Active" : "Missing"}</p>
-        <p>Session error: ${escapeHTML(authError?.message || "None")}</p>
-        <p>Notifications API status: ${escapeHTML(notificationsTest.status)}</p>
-        <p>Notifications response: ${escapeHTML(notificationsTest.response)}</p>
-        <p>Preferences API status: ${escapeHTML(preferencesTest.status)}</p>
-        <p>Preferences response: ${escapeHTML(preferencesTest.response)}</p>
-    `;
 }
 
 function toggleNotificationsPanel() {
@@ -967,7 +1045,9 @@ function toggleNotificationsPanel() {
     notificationsPanel.hidden = !willOpen;
     notificationsButton.setAttribute("aria-expanded", String(willOpen));
 
-    if (willOpen) loadNotifications();
+    if (willOpen) {
+        loadNotifications();
+    }
 }
 
 async function loadHome() {
@@ -986,8 +1066,7 @@ async function loadHome() {
 
     currentUser = sessionData.session.user;
 
-    const { data: profile, error: profileError } = await supabaseClient
-        .from("profiles")
+    const { data: profile, error: profileError } = await publicTable("profiles")
         .select("username, display_name, ui_preferences")
         .eq("id", currentUser.id)
         .maybeSingle();
@@ -1032,6 +1111,7 @@ if (refreshButton) {
         refreshButton.disabled = true;
         await loadUserRelationships();
         await loadFeed();
+        await loadNotifications();
         refreshButton.disabled = false;
     });
 }
@@ -1066,7 +1146,7 @@ if (favoritesButton) {
 
 if (closeFavoritesButton) {
     closeFavoritesButton.addEventListener("click", () => {
-        favoritesPanel.hidden = true;
+        if (favoritesPanel) favoritesPanel.hidden = true;
     });
 }
 
@@ -1094,8 +1174,8 @@ if (notificationsButton) {
 
 if (closeNotificationsButton) {
     closeNotificationsButton.addEventListener("click", () => {
-        notificationsPanel.hidden = true;
-        notificationsButton.setAttribute("aria-expanded", "false");
+        if (notificationsPanel) notificationsPanel.hidden = true;
+        if (notificationsButton) notificationsButton.setAttribute("aria-expanded", "false");
     });
 }
 
@@ -1127,5 +1207,7 @@ updateFileOptions();
 loadHome();
 
 window.setInterval(() => {
-    if (currentUser) loadNotifications();
+    if (currentUser) {
+        loadNotifications();
+    }
 }, 45000);

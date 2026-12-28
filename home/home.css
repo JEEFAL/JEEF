@@ -855,3 +855,37 @@ button:disabled {
 .notifications-panel:not([hidden]) {
     display: block !important;
 }
+
+.feed-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.feed-actions button {
+    appearance: none;
+    border: 1px solid var(--border, #353535);
+    background: #191919;
+    color: #eeeeee;
+    padding: 9px 13px;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    border-radius: 0 !important;
+    text-decoration: none;
+}
+
+.feed-actions button:hover {
+    background: #303030;
+}
+
+.feed-actions button.active {
+    background: #eeeeee;
+    color: #111111;
+    border-color: #eeeeee;
+}
+
+.feed-actions button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}

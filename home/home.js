@@ -901,27 +901,31 @@ async function loadNotifications() {
 
     notificationList.innerHTML = "<p>Checking notification access...</p>";
 
-    const { data: sessionData, error: sessionError } =
-        await supabaseClient.auth.getSession();
-
-    const session = sessionData?.session;
-
-    const { error: notificationError } = await supabaseClient
+    const notificationResult = await supabaseClient
         .from("notifications")
         .select("id")
         .limit(1);
 
-    const { error: preferenceError } = await supabaseClient
+    const preferenceResult = await supabaseClient
         .from("notification_preferences")
         .select("user_id")
         .limit(1);
 
+    function describeError(error) {
+        if (!error) return "Working";
+
+        return [
+            `Message: ${error.message || "None"}`,
+            `Code: ${error.code || "None"}`,
+            `Details: ${error.details || "None"}`,
+            `Hint: ${error.hint || "None"}`
+        ].join(" | ");
+    }
+
     notificationList.innerHTML = `
-        <p>Session: ${session ? "Active" : "Missing"}</p>
-        <p>User ID: ${escapeHTML(session?.user?.id || "None")}</p>
-        <p>Session error: ${escapeHTML(sessionError?.message || "None")}</p>
-        <p>Notifications access: ${notificationError ? escapeHTML(notificationError.message) : "Working"}</p>
-        <p>Preferences access: ${preferenceError ? escapeHTML(preferenceError.message) : "Working"}</p>
+        <p>Session: Active</p>
+        <p>Notifications: ${escapeHTML(describeError(notificationResult.error))}</p>
+        <p>Preferences: ${escapeHTML(describeError(preferenceResult.error))}</p>
     `;
 }
 

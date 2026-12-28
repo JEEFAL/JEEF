@@ -1,4 +1,3 @@
-
 const supabaseClient = window.supabaseClient;
 
 const feedContainer = document.getElementById("feedContainer");
@@ -901,6 +900,30 @@ async function loadNotifications() {
 
     notificationList.innerHTML = "<p>Checking notification access...</p>";
 
+    const { data: authData, error: authError } =
+        await supabaseClient.auth.getSession();
+
+    const token = authData?.session?.access_token;
+    let tokenRole = "Unable to read token";
+
+    try {
+        if (token) {
+            const encodedPayload = token.split(".")[1]
+                .replace(/-/g, "+")
+                .replace(/_/g, "/");
+
+            const paddedPayload = encodedPayload.padEnd(
+                Math.ceil(encodedPayload.length / 4) * 4,
+                "="
+            );
+
+            const payload = JSON.parse(atob(paddedPayload));
+            tokenRole = payload.role || "No role found";
+        }
+    } catch (error) {
+        tokenRole = "Could not decode token";
+    }
+
     const notificationResult = await supabaseClient
         .from("notifications")
         .select("id")
@@ -923,7 +946,9 @@ async function loadNotifications() {
     }
 
     notificationList.innerHTML = `
-        <p>Session: Active</p>
+        <p>Session: ${authData?.session ? "Active" : "Missing"}</p>
+        <p>Token role: ${escapeHTML(tokenRole)}</p>
+        <p>Session error: ${escapeHTML(authError?.message || "None")}</p>
         <p>Notifications: ${escapeHTML(describeError(notificationResult.error))}</p>
         <p>Preferences: ${escapeHTML(describeError(preferenceResult.error))}</p>
     `;

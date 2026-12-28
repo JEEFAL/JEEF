@@ -915,15 +915,8 @@ async function loadNotifications() {
         return;
     }
 
-    const apiKey = supabaseClient.rest?.headers?.apikey ||
-        supabaseClient.rest?.headers?.["apikey"];
-
-    if (!apiKey) {
-        notificationList.innerHTML = "<p>Could not read the API key from the Supabase client.</p>";
-        return;
-    }
-
-    const apiUrl = `${supabaseClient.supabaseUrl}/rest/v1`;
+    const apiKey = "sb_publishable_cqtP8EHjrGeV2TOwii9YEg_pHtxGC8E";
+    const apiUrl = "https://kubdgzbplyycqzbxinys.supabase.co/rest/v1";
 
     async function testTable(table) {
         try {

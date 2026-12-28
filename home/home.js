@@ -1,3 +1,4 @@
+
 const supabaseClient = window.supabaseClient;
 
 const feedContainer = document.getElementById("feedContainer");
@@ -898,59 +899,70 @@ function renderNotifications() {
 async function loadNotifications() {
     if (!currentUser || !notificationList) return;
 
-    notificationList.innerHTML = "<p>Checking notification access...</p>";
+    notificationList.innerHTML = "<p>Testing notification API...</p>";
 
     const { data: authData, error: authError } =
         await supabaseClient.auth.getSession();
 
-    const token = authData?.session?.access_token;
-    let tokenRole = "Unable to read token";
+    const session = authData?.session;
+    const token = session?.access_token;
 
-    try {
-        if (token) {
-            const encodedPayload = token.split(".")[1]
-                .replace(/-/g, "+")
-                .replace(/_/g, "/");
+    if (!token) {
+        notificationList.innerHTML = `
+            <p>Session: Missing</p>
+            <p>Session error: ${escapeHTML(authError?.message || "No access token found.")}</p>
+        `;
+        return;
+    }
 
-            const paddedPayload = encodedPayload.padEnd(
-                Math.ceil(encodedPayload.length / 4) * 4,
-                "="
+    const apiKey = supabaseClient.rest?.headers?.apikey ||
+        supabaseClient.rest?.headers?.["apikey"];
+
+    if (!apiKey) {
+        notificationList.innerHTML = "<p>Could not read the API key from the Supabase client.</p>";
+        return;
+    }
+
+    const apiUrl = `${supabaseClient.supabaseUrl}/rest/v1`;
+
+    async function testTable(table) {
+        try {
+            const response = await fetch(
+                `${apiUrl}/${table}?select=*&limit=1`,
+                {
+                    method: "GET",
+                    headers: {
+                        "apikey": apiKey,
+                        "Authorization": `Bearer ${token}`,
+                        "Accept": "application/json"
+                    }
+                }
             );
 
-            const payload = JSON.parse(atob(paddedPayload));
-            tokenRole = payload.role || "No role found";
+            const responseText = await response.text();
+
+            return {
+                status: response.status,
+                response: responseText || "Empty response"
+            };
+        } catch (error) {
+            return {
+                status: "Fetch failed",
+                response: error.message
+            };
         }
-    } catch (error) {
-        tokenRole = "Could not decode token";
     }
 
-    const notificationResult = await supabaseClient
-        .from("notifications")
-        .select("id")
-        .limit(1);
-
-    const preferenceResult = await supabaseClient
-        .from("notification_preferences")
-        .select("user_id")
-        .limit(1);
-
-    function describeError(error) {
-        if (!error) return "Working";
-
-        return [
-            `Message: ${error.message || "None"}`,
-            `Code: ${error.code || "None"}`,
-            `Details: ${error.details || "None"}`,
-            `Hint: ${error.hint || "None"}`
-        ].join(" | ");
-    }
+    const notificationsTest = await testTable("notifications");
+    const preferencesTest = await testTable("notification_preferences");
 
     notificationList.innerHTML = `
-        <p>Session: ${authData?.session ? "Active" : "Missing"}</p>
-        <p>Token role: ${escapeHTML(tokenRole)}</p>
+        <p>Session: ${session ? "Active" : "Missing"}</p>
         <p>Session error: ${escapeHTML(authError?.message || "None")}</p>
-        <p>Notifications: ${escapeHTML(describeError(notificationResult.error))}</p>
-        <p>Preferences: ${escapeHTML(describeError(preferenceResult.error))}</p>
+        <p>Notifications API status: ${escapeHTML(notificationsTest.status)}</p>
+        <p>Notifications response: ${escapeHTML(notificationsTest.response)}</p>
+        <p>Preferences API status: ${escapeHTML(preferencesTest.status)}</p>
+        <p>Preferences response: ${escapeHTML(preferencesTest.response)}</p>
     `;
 }
 
